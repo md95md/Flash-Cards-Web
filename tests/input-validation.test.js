@@ -689,14 +689,14 @@ async function run() {
     inside(studyCard().querySelector('.flashcard-back .card-text'), 'answer text');
   });
 
-  await test('Study', 'two quick "know" presses mark at most two cards (one per press)', async () => {
+  await test('Study', 'a second "know" press while the answer is being shown is ignored (one card marked)', async () => {
     await startStudyOf('S-three');
     const sum = () => savedDecks().find(d => d.name === 'S-three').cards.reduce((n, c) => n + c.correct, 0);
     buttons().know.click();
     await sleep(20);
     buttons().know.click();
     await sleep(80);
-    eq(sum(), 2, 'cards marked');
+    eq(sum(), 1, 'cards marked');
   });
 
   document.querySelector('#study-content .exit-wrap button')?.click();

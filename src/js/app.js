@@ -6,10 +6,18 @@ let currentUser = null;
 // ─── Web Components ───────────────────────────────────────────────────────────
 
 // Brand panel shown next to the auth forms: short pitch + static preview of the study UI
+// Bokeh behind the promo text, kept minimal: three soft white discs that swell, blur and settle back.
+const BOKEH = [
+  '--s:120px;--x:8%;--y:60%;--a:.13;--b:2px;--dur:7s;--delay:-1s',
+  '--s:70px;--x:80%;--y:38%;--a:.15;--b:1px;--dur:9s;--delay:-4s',
+  '--s:150px;--x:46%;--y:80%;--a:.09;--b:3px;--dur:11s;--delay:-7s',
+];
+
 class AuthShowcase extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
       <aside class="showcase">
+        <div class="showcase-orbs" aria-hidden="true">${BOKEH.map(o => `<i class="orb" style="${o}"></i>`).join('')}</div>
         <div class="showcase-copy">
           <h2 data-i18n="landing_title">Learn anything with flashcards</h2>
           <p data-i18n="landing_desc">Create decks, flip cards and see what you actually remember.</p>
@@ -157,6 +165,7 @@ let celebrateNext = false;      // next render plays the "correct answer" effect
 const FLIP_MS = 600;            // must match the .flashcard transform transition
 let isPeeked = false;
 let isHinting = false;
+let isConfirming = false;       // "know" pressed: the correct answer is shown before the card leaves right
 let hintUsed = false;
 let peekTimer = null;
 let peekStart = 0;
@@ -1052,9 +1061,10 @@ function renderStudyDecks() {
         learnBtn.onclick = () => startStudy(deck.id);
         actions.appendChild(learnBtn);
       } else {
-        const doneBtn = document.createElement('button');
-        doneBtn.textContent = t('deck_complete_btn');
-        actions.appendChild(doneBtn);
+        const doneBadge = document.createElement('span');   // not a button: just a "100%" mark
+        doneBadge.className = 'deck-done-badge';
+        doneBadge.textContent = '✓ 100%';
+        actions.appendChild(doneBadge);
       }
 
       const reviewBtn = document.createElement('button');
@@ -1109,7 +1119,11 @@ function renderStudyMode() {
 
   if (cardSequenceIndex >= cardSequence.length) {
     const panel = document.createElement('div');
-    panel.className = 'panel-center';
+    panel.className = 'panel-center mastered';
+
+    const badge = document.createElement('div');
+    badge.className = 'mastery-badge';
+    badge.textContent = '✓';
 
     const h2 = document.createElement('h2');
     h2.textContent = t('deck_complete_btn');
@@ -1122,7 +1136,7 @@ function renderStudyMode() {
     backBtn.textContent = t('back');
     backBtn.onclick = () => switchTab('study');
 
-    panel.append(h2, p, backBtn);
+    panel.append(badge, h2, p, backBtn);
     container.appendChild(panel);
     celebrateNext = false;
     return;
@@ -1187,6 +1201,7 @@ function renderStudyMode() {
     + (isFlipped ? ' flipped' : '')
     + (isPeeked ? ' peeked' : '')
     + (isHinting ? ' hinting' : '')
+    + (isConfirming ? ' confirming' : '')
     + (canHint ? '' : ' no-hint')
     + (animateCardIn ? ' card-enter' : '');
   animateCardIn = false;
@@ -1222,7 +1237,7 @@ function renderStudyMode() {
   backText.className = 'card-text';
   setBackFace(backLabel, backText, currentCard, isHinting);
   back.append(backLabel, backText);
-  if (isPeeked || isHinting) back.appendChild(createPeekTimer());
+  if (isPeeked || isHinting || isConfirming) back.appendChild(createPeekTimer());
 
   flashcard.append(front, back);
   cardContainer.appendChild(flashcard);
@@ -1235,13 +1250,13 @@ function renderStudyMode() {
   wrongBtn.className = 'btn-wrong';
   wrongBtn.textContent = t('dont_know');
   wrongBtn.onclick = dontKnow;
-  wrongBtn.disabled = isHinting;
+  wrongBtn.disabled = isHinting || isConfirming;
 
   const correctBtn = document.createElement('button');
   correctBtn.className = 'btn-correct';
   correctBtn.textContent = t('know');
   correctBtn.onclick = markCorrect;
-  correctBtn.disabled = isPeeked || isHinting;   // can't claim "know" while the answer / hint is on screen
+  correctBtn.disabled = isPeeked || isHinting || isConfirming;   // can't claim "know" while the answer / hint is on screen
 
   controls.append(wrongBtn, correctBtn);
 
@@ -1348,7 +1363,7 @@ function endHint() {
   setStudyButtons(false, false);
   // swap the back face to the answer only after it has turned away
   setTimeout(() => {
-    if (!el.isConnected || isHinting) return;
+    if (!el.isConnected || isHinting || isConfirming || isPeeked) return;   // another flip took over meanwhile
     el.classList.remove('hinting');
     el.querySelector('.peek-timer')?.remove();
     const back = el.querySelector('.flashcard-back');
@@ -1366,7 +1381,7 @@ function setStudyButtons(wrongDisabled, correctDisabled) {
 
 /** "Don't know": show the answer for a reading pause, then the card leaves left. A second press skips the wait. */
 function dontKnow() {
-  if (isHinting) return;
+  if (isHinting || isConfirming) return;
   if (isPeeked) {
     if (Date.now() - peekStart < FLIP_MS + 150) return;   // ignore double clicks during the flip
     markWrong();
@@ -1398,6 +1413,7 @@ function cancelPeek() {
   peekTimer = null;
   isPeeked = false;
   isHinting = false;
+  isConfirming = false;
   hintUsed = false;
 }
 
@@ -1414,7 +1430,7 @@ function createPeekTimer() {
 }
 
 function markCorrect() {
-  if (isPeeked || isHinting) return;   // answer / hint on screen: can't claim "know"
+  if (isPeeked || isHinting || isConfirming) return;   // answer / hint on screen: can't claim "know"
   const idx = cardSequence[cardSequenceIndex];
   const deck = decks.find(d => d.id === currentStudyDeckId);
   deck.cards[idx].correct++;
@@ -1423,7 +1439,29 @@ function markCorrect() {
   if (currentReviewMode) sessionRepeatCount++;
   saveDeck(currentUser.uid, deck);
   celebrateNext = true;
-  nextCard('right');
+  confirmCorrect(deck.cards[idx]);
+}
+
+/** Correct answer: the card turns over to show the answer, holds briefly, then leaves to the right. */
+function confirmCorrect(card) {
+  const el = document.querySelector('#study-content .flashcard');
+  if (!el || prefersReducedMotion()) { nextCard('right'); return; }
+
+  peekReadMs = Math.min(1600, 600 + card.answer.length * 20);
+  isConfirming = true;
+  isFlipped = true;
+  peekStart = Date.now();
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => nextCard('right'), FLIP_MS + peekReadMs);
+
+  const back = el.querySelector('.flashcard-back');
+  setBackFace(back.querySelector('.card-label'), back.querySelector('.card-text'), card, false);
+  back.querySelector('.peek-timer')?.remove();
+  back.appendChild(createPeekTimer());
+  el.classList.add('flipped', 'confirming', 'no-hint');
+  el.classList.remove('hinting');
+  el.querySelector('.flip-hint')?.remove();
+  setStudyButtons(true, true);
 }
 
 function markWrong() {
@@ -1531,7 +1569,7 @@ function renderStats() {
     const isSelected = selectedStatDeckId === deck.id;
 
     const card = document.createElement('div');
-    card.className = 'deck-card' + (isSelected ? ' selected' : '');
+    card.className = 'deck-card' + (isSelected ? ' selected' : '') + (total > 0 && learned === total ? ' mastered' : '');
     card.style.cursor = 'pointer';
     card.onclick = () => {
       selectedStatDeckId = isSelected ? null : deck.id;
@@ -1544,11 +1582,11 @@ function renderStats() {
     name.textContent = deck.name;
 
     const percent = document.createElement('div');
-    percent.className = 'stat-deck-percent';
-    percent.textContent = pct + '%';
+    percent.className = 'stat-deck-percent' + (pct === 0 ? ' zero' : '');
+    percent.textContent = (pct === 100 ? '✓ ' : '') + pct + '%';
 
     const count = document.createElement('div');
-    count.className = 'stat-deck-count';
+    count.className = 'stat-deck-count' + (learned > 0 ? ' earned' : '');
     count.textContent = learned + '/' + total + ' ' + t('learned_count');
 
     card.append(name, percent, count);

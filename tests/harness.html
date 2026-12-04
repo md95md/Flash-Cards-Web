@@ -31,7 +31,7 @@
     document.body.appendChild(report);
 
     await import('./js/app.js');
-    await import('../tests/input-validation.test.js');
+    if (!location.search.includes('norun')) await import('../tests/input-validation.test.js');   // ?norun = just open the app
   })();
 </script>
 </body>

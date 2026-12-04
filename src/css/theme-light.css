@@ -9,6 +9,9 @@
   --brand-hover:   #7C7FF5;
   --brand-edge:    #4338CA;   /* 3D bottom edge of brand buttons */
   --reward:        #F59E0B;   /* streak / XP / rewards */
+  --reward-edge:   #D97706;   /* 3D bottom edge of reward elements */
+  --reward-text:   #D97706;   /* amber that stays readable as text on white */
+  --reward-tint:   #FEF3C7;   /* soft gold fill for a selected, completed deck */
   --info:          #06B6D4;   /* bonuses, hints */
   --success:       #10B981;   /* correct / easy */
   --success-edge:  #059669;
