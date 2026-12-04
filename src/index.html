@@ -270,6 +270,19 @@
       <div id="study-content">
 
       </div>
+
+      <!-- Deck completed dialog -->
+      <div id="congrats-dialog" class="dialog-overlay" onclick="if (event.target === this) closeCongrats()">
+        <div class="dialog-box congrats-box" role="dialog" aria-modal="true" aria-labelledby="congrats-title">
+          <div class="mastery-badge">✓</div>
+          <h2 id="congrats-title"></h2>
+          <p id="congrats-text" class="dialog-text"></p>
+          <div id="congrats-stats" class="congrats-stats"></div>
+          <div class="button-row">
+            <button class="btn-primary" id="congrats-ok" onclick="closeCongrats()"></button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ─── Stats tab ─────────────────────────────── -->

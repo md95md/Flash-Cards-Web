@@ -157,6 +157,8 @@ let currentStudyDeckId = null;
 let currentReviewMode = false;
 let isFlipped = false;
 let animateCardIn = false;      // next rendered card slides in from behind
+let celebrateElapsed = 0;         // ms of the celebration already played before a re-render
+let celebrateStart = 0;           // when the live celebration began (0 = none running)
 let celebrateNext = false;      // next render plays the "correct answer" effect
 
 // "Don't know" turns the card over to show the answer (isPeeked); after a reading
@@ -625,6 +627,36 @@ function confirmNo() {
   document.getElementById('confirm-dialog').style.display = 'none';
   confirmCallback = null;
 }
+
+let congratsTimer = null;
+
+/** Deck finished: gold congratulation dialog with the session summary. */
+function showCongrats(deck) {
+  document.getElementById('congrats-title').textContent = t('congrats_title');
+  document.getElementById('congrats-text').textContent = t('congrats_text', deck.name, deck.cards.length);
+  document.getElementById('congrats-ok').textContent = t('congrats_ok');
+  const durationSec = Math.round((Date.now() - sessionStartTime) / 1000);
+  const stats = document.getElementById('congrats-stats');
+  stats.innerHTML = '';
+  for (const text of [
+    `✓ ${t('col_learned')}: ${sessionCorrectCount}`,
+    `✗ ${t('col_not_known')}: ${sessionWrongCount}`,
+    `⏱ ${formatDuration(durationSec)}`,
+  ]) {
+    const chip = document.createElement('span');
+    chip.textContent = text;
+    stats.appendChild(chip);
+  }
+  document.getElementById('congrats-dialog').style.display = 'flex';
+  document.getElementById('congrats-ok').focus();
+}
+
+function closeCongrats() {
+  clearTimeout(congratsTimer);
+  congratsTimer = null;
+  document.getElementById('congrats-dialog').style.display = 'none';
+}
+window.closeCongrats = closeCongrats;
 
 function showLimitDialog(msg) {
   document.getElementById('limit-dialog-text').textContent = msg;
@@ -1096,6 +1128,8 @@ function startStudy(deckId, reviewMode = false) {
   cancelPeek();
   isFlipped = false;
   displayedProgress = null;
+  celebrateStart = 0;
+  celebrateElapsed = 0;
   sessionCorrectCount = 0;
   sessionWrongCount = 0;
   sessionRepeatCount = 0;
@@ -1237,7 +1271,7 @@ function renderStudyMode() {
   backText.className = 'card-text';
   setBackFace(backLabel, backText, currentCard, isHinting);
   back.append(backLabel, backText);
-  if (isPeeked || isHinting || isConfirming) back.appendChild(createPeekTimer());
+  if (isPeeked || isHinting) back.appendChild(createPeekTimer());   // confirmation (correct answer) has no strip
 
   flashcard.append(front, back);
   cardContainer.appendChild(flashcard);
@@ -1274,7 +1308,8 @@ function renderStudyMode() {
 
   if (celebrateNext) {
     celebrateNext = false;
-    celebrateCorrect(header, progressFill, progressPct);
+    celebrateCorrect(header, progressFill, progressPct, celebrateElapsed);
+    celebrateElapsed = 0;
   }
 }
 
@@ -1283,11 +1318,13 @@ function prefersReducedMotion() {
 }
 
 /** "Correct answer" reward: the bar flashes a brighter, lighter colour and settles back. */
-function celebrateCorrect(header, fillEl, pctEl) {
+function celebrateCorrect(header, fillEl, pctEl, elapsed = 0) {
   if (prefersReducedMotion()) return;
-  header.classList.add('celebrate');
-  pctEl?.classList.add('celebrate');
-  fillEl?.classList.add('celebrate');
+  for (const el of [header, pctEl, fillEl]) {
+    if (!el) continue;
+    el.style.animationDelay = elapsed ? `-${elapsed}ms` : '';   // carry on where a re-render cut it
+    el.classList.add('celebrate');
+  }
 }
 
 /** Grow the bar, run a highlight wave across it and count the number up. */
@@ -1447,7 +1484,20 @@ function confirmCorrect(card) {
   const el = document.querySelector('#study-content .flashcard');
   if (!el || prefersReducedMotion()) { nextCard('right'); return; }
 
-  peekReadMs = Math.min(1600, 600 + card.answer.length * 20);
+  peekReadMs = Math.min(550, 200 + card.answer.length * 8);
+
+  // the progress bar reacts at once, together with the flip
+  const deck = decks.find(d => d.id === currentStudyDeckId);
+  const fill = document.querySelector('#study-content .progress-fill');
+  const pct = document.querySelector('#study-content .study-header .progress-percent');
+  if (deck && fill && pct) {
+    const progress = Math.round(deck.cards.filter(c => c.correct > 0).length / deck.cards.length * 100);
+    const from = displayedProgress ?? progress;
+    if (from !== progress) animateProgress(pct, fill, from, progress);
+    celebrateCorrect(document.querySelector('#study-content .study-header'), fill, pct);
+    celebrateStart = Date.now();
+    celebrateNext = false;
+  }
   isConfirming = true;
   isFlipped = true;
   peekStart = Date.now();
@@ -1457,7 +1507,6 @@ function confirmCorrect(card) {
   const back = el.querySelector('.flashcard-back');
   setBackFace(back.querySelector('.card-label'), back.querySelector('.card-text'), card, false);
   back.querySelector('.peek-timer')?.remove();
-  back.appendChild(createPeekTimer());
   el.classList.add('flipped', 'confirming', 'no-hint');
   el.classList.remove('hinting');
   el.querySelector('.flip-hint')?.remove();
@@ -1488,6 +1537,14 @@ function nextCard(direction) {
   cardSequenceIndex++;
   cancelPeek();
   isFlipped = false;
+  if (celebrateStart) {
+    // progress already animated live on the press: show the final value, let the flash finish
+    cancelAnimationFrame(progressAnimFrame);
+    displayedProgress = null;
+    celebrateElapsed = Date.now() - celebrateStart;
+    celebrateNext = celebrateElapsed < 1600;
+    celebrateStart = 0;
+  }
   animateCardIn = !!ghostCard;
   renderStudyMode();
 
@@ -1500,6 +1557,15 @@ function nextCard(direction) {
     setTimeout(() => ghost.remove(), 700);   // safety net (e.g. background tab)
     cardContainer.appendChild(ghost);
   }
+
+  // last card done → congratulate (after the card has left the screen)
+  if (cardSequenceIndex >= cardSequence.length) {
+    const deck = decks.find(d => d.id === currentStudyDeckId);
+    if (deck) {
+      clearTimeout(congratsTimer);
+      congratsTimer = setTimeout(() => showCongrats(deck), ghostCard ? 450 : 0);
+    }
+  }
 }
 
 function pruneOldSessions(deck) {
@@ -1510,6 +1576,7 @@ function pruneOldSessions(deck) {
 
 function exitStudy() {
   cancelPeek();
+  closeCongrats();
   if (currentStudyDeckId) {
     const deck = decks.find(d => d.id === currentStudyDeckId);
     if (deck && (sessionCorrectCount > 0 || sessionWrongCount > 0 || sessionRepeatCount > 0)) {
@@ -1533,6 +1600,11 @@ function exitStudy() {
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (!currentStudyDeckId) return;
+  if (document.getElementById('congrats-dialog').style.display === 'flex') {
+    if (e.key === 'Escape' || e.key === 'Enter') closeCongrats();
+    return;
+  }
+  if (cardSequenceIndex >= cardSequence.length) return;   // finished: no card to answer
   if (e.key === 'ArrowLeft') dontKnow();
   if (e.key === 'ArrowRight') markCorrect();
   if (e.key === 'ArrowUp') { e.preventDefault(); useHint(); }

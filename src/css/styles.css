@@ -769,10 +769,6 @@ button:focus-visible {
   color: var(--success);
 }
 
-.flashcard.confirming .peek-timer span {
-  background: var(--success);
-}
-
 .flashcard.peeked .flip-hint {
   display: none;   /* nothing to flip back to */
 }
@@ -1139,6 +1135,48 @@ button:focus-visible {
 
 .dialog-text {
   margin: 0 0 1.5rem;
+}
+
+/* deck completed: gold frame, medal, session summary */
+.congrats-box {
+  border-color: var(--reward);
+  border-bottom-color: var(--reward-edge);
+  animation: congrats-in 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.congrats-box h2 {
+  margin: 0 0 0.5rem;
+  color: var(--reward-text);
+}
+
+.congrats-box .dialog-text {
+  margin-bottom: 1rem;
+}
+
+.congrats-stats {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.congrats-stats span {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--reward-tint);
+  color: var(--reward-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@keyframes congrats-in {
+  from { transform: translateY(14px) scale(0.94); opacity: 0; }
+  to   { transform: none;                         opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .congrats-box { animation: none; }
 }
 
 .dialog-box .button-row {
