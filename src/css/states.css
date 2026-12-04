@@ -44,6 +44,12 @@
 
 #card-toolbar {
   margin-bottom: 1rem;
+  flex-wrap: wrap;          /* five buttons do not fit one row on a phone */
+  gap: 0.5rem 1rem;
+}
+
+#card-toolbar button {
+  white-space: nowrap;
 }
 
 #cards-search-wrapper {

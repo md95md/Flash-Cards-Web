@@ -1,5 +1,5 @@
 // Cards inside a deck: list and search, the add / edit form, field limits and input cleaning rules.
-import { renderDeckControls } from './decks.js';
+import { renderCardToolbar, renderDeckControls } from './decks.js';
 import { saveDeck } from './firebase.js';
 import { t } from './i18n.js';
 import { state, CARD_LIMIT } from './state.js';
@@ -45,13 +45,31 @@ function renderCardsGrid(deck, query) {
 
   orderedCards.forEach(({ card, idx }) => {
     const item = document.createElement('div');
-    item.className = 'card-list-item' + (state.selectedCardIdx === idx ? ' card-selected' : '');
-    item.onclick = () => selectCard(idx);
+    item.dataset.idx = idx;
+
+    if (state.cardSelectMode) {
+      item.onclick = () => toggleChecked(idx);
+      const box = document.createElement('span');
+      box.className = 'card-check';
+      item.appendChild(box);
+    } else {
+      item.onclick = () => selectCard(idx);
+    }
 
     const text = document.createElement('span');
     fillCardRow(text, card);
     item.appendChild(text);
     grid.appendChild(item);
+  });
+  syncCardRows();
+}
+
+/** Marks the rows that are selected (one card) or ticked (select mode). */
+function syncCardRows() {
+  document.querySelectorAll('#cards-grid .card-list-item, #cards-grid > div').forEach(item => {
+    const idx = Number(item.dataset.idx);
+    const on = state.cardSelectMode ? state.checkedCards.has(idx) : state.selectedCardIdx === idx;
+    item.className = 'card-list-item' + (on ? ' card-selected' : '');
   });
 }
 
@@ -107,6 +125,43 @@ function selectCard(idx) {
   state.selectedCardIdx = state.selectedCardIdx === idx ? null : idx;
   state.editingCardIdx = null;
   document.getElementById('add-card-form').style.display = 'none';
+  renderDeckControls();
+}
+
+/** Select mode: tick cards one by one (or all at once) and delete them together. */
+export function enterSelectMode() {
+  state.cardSelectMode = true;
+  state.checkedCards.clear();
+  state.selectedCardIdx = null;
+  renderDeckControls();
+}
+
+export function exitSelectMode() {
+  state.cardSelectMode = false;
+  state.checkedCards.clear();
+  renderDeckControls();
+}
+
+function toggleChecked(idx) {
+  if (state.checkedCards.has(idx)) state.checkedCards.delete(idx); else state.checkedCards.add(idx);
+  syncCardRows();            // no full re-render: the list keeps its scroll position
+  renderCardToolbar(getSelectedDeck());
+}
+
+export function selectAllCards() {
+  const query = document.getElementById('cards-search')?.value ?? state.cardSearchQuery;
+  filterCards(getSelectedDeck(), query).forEach(({ idx }) => state.checkedCards.add(idx));
+  syncCardRows();
+  renderCardToolbar(getSelectedDeck());
+}
+
+export function deleteCheckedCards() {
+  if (!state.checkedCards.size) return;
+  const deck = getSelectedDeck();
+  deck.cards = deck.cards.filter((_, idx) => !state.checkedCards.has(idx));
+  state.cardSelectMode = false;
+  state.checkedCards.clear();
+  saveDeck(state.currentUser.uid, deck);
   renderDeckControls();
 }
 

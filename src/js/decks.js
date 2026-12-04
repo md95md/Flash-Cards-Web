@@ -1,5 +1,5 @@
 // Deck list, the deck form (create / edit / delete) and the card-manager panel that belongs to a deck.
-import { deleteSelectedCard, hideAddCardForm, renderCardsList, showAddCardForm, showEditCardForm } from './cards.js';
+import { deleteCheckedCards, deleteSelectedCard, enterSelectMode, exitSelectMode, hideAddCardForm, renderCardsList, selectAllCards, showAddCardForm, showEditCardForm } from './cards.js';
 import { deleteDeckFromDB, saveDeck } from './firebase.js';
 import { t } from './i18n.js';
 import { triggerExportJSON, triggerImportJSON } from './import-export.js';
@@ -45,6 +45,8 @@ export function selectDeck(id) {
   state.selectedDeckId = state.selectedDeckId === id ? null : id;
   state.selectedCardIdx = null;
   state.editingCardIdx = null;
+  state.cardSelectMode = false;
+  state.checkedCards.clear();
   state.cardSearchQuery = '';
   renderDecks();
 }
@@ -63,15 +65,63 @@ export function renderDeckControls() {
   noDeck.style.display = 'none';
 
   const deck = getSelectedDeck();
+  const isCardSelected = renderCardToolbar(deck);
+
+  renderCardsList(deck);
+
+  const manageDeckSection = document.createElement('div');
+  manageDeckSection.id = 'deck-action-btns';
+
+  const manageDeckTitle = document.createElement('h3');
+  manageDeckTitle.textContent = t('manage_deck') || 'Manage deck';
+  manageDeckTitle.className = 'manage-deck-title';
+
+  const actionBtns = document.createElement('div');
+  actionBtns.className = 'button-row';
+
+  const editDeckBtn = document.createElement('button');
+  editDeckBtn.textContent = t('edit_deck_btn');
+  editDeckBtn.onclick = showEditDeckForm;
+
+  const delDeckBtn = document.createElement('button');
+  delDeckBtn.className = 'btn-danger';
+  delDeckBtn.textContent = t('delete_deck');
+  delDeckBtn.onclick = deleteDeck;
+
+  actionBtns.append(editDeckBtn, delDeckBtn);
+  manageDeckSection.append(manageDeckTitle, actionBtns);
+  document.getElementById('deck-controls').appendChild(manageDeckSection);
+  manageDeckSection.style.display = isCardSelected || state.cardSelectMode ? 'none' : 'block';
+}
+
+/** Buttons above the card list: add / import / export / select, or edit / delete for one card, or bulk actions. */
+export function renderCardToolbar(deck) {
   const toolbar = document.getElementById('card-toolbar');
   toolbar.innerHTML = '';
 
-  const existingActionBtns = document.getElementById('deck-action-btns');
-  if (existingActionBtns) existingActionBtns.remove();
+  const isCardSelected = !state.cardSelectMode && state.selectedCardIdx !== null && state.selectedCardIdx < deck.cards.length;
 
-  const isCardSelected = state.selectedCardIdx !== null && state.selectedCardIdx < deck.cards.length;
+  if (state.cardSelectMode) {
+    const allBtn = document.createElement('button');
+    allBtn.textContent = t('select_all_btn');
+    allBtn.onclick = selectAllCards;
 
-  if (isCardSelected) {
+    const n = state.checkedCards.size;
+    const delBtn = document.createElement('button');
+    delBtn.className = 'btn-danger';
+    delBtn.textContent = t('delete_selected_btn') + (n ? ' (' + n + ')' : '');
+    delBtn.disabled = n === 0;
+    delBtn.onclick = () => {
+      openDialog('confirm-dialog');
+      state.confirmCallback = deleteCheckedCards;
+    };
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.textContent = t('cancel');
+    cancelBtn.onclick = exitSelectMode;
+
+    toolbar.append(allBtn, delBtn, cancelBtn);
+  } else if (isCardSelected) {
     const editBtn = document.createElement('button');
     editBtn.textContent = t('edit_card_btn');
     editBtn.onclick = showEditCardForm;
@@ -100,39 +150,22 @@ export function renderDeckControls() {
     exportBtn.onclick = triggerExportJSON;
 
     toolbar.append(addBtn, importBtn, exportBtn);
+    if (deck.cards.length) {
+      const selectBtn = document.createElement('button');
+      selectBtn.textContent = t('select_cards_btn');
+      selectBtn.onclick = enterSelectMode;
+      toolbar.append(selectBtn);
+    }
   }
-
-  renderCardsList(deck);
-
-  const manageDeckSection = document.createElement('div');
-  manageDeckSection.id = 'deck-action-btns';
-
-  const manageDeckTitle = document.createElement('h3');
-  manageDeckTitle.textContent = t('manage_deck') || 'Manage deck';
-  manageDeckTitle.className = 'manage-deck-title';
-
-  const actionBtns = document.createElement('div');
-  actionBtns.className = 'button-row';
-
-  const editDeckBtn = document.createElement('button');
-  editDeckBtn.textContent = t('edit_deck_btn');
-  editDeckBtn.onclick = showEditDeckForm;
-
-  const delDeckBtn = document.createElement('button');
-  delDeckBtn.className = 'btn-danger';
-  delDeckBtn.textContent = t('delete_deck');
-  delDeckBtn.onclick = deleteDeck;
-
-  actionBtns.append(editDeckBtn, delDeckBtn);
-  manageDeckSection.append(manageDeckTitle, actionBtns);
-  document.getElementById('deck-controls').appendChild(manageDeckSection);
-  manageDeckSection.style.display = isCardSelected ? 'none' : 'block';
+  return isCardSelected;
 }
 
 function closeDeckPanel() {
   state.selectedDeckId = null;
   state.selectedCardIdx = null;
   state.editingCardIdx = null;
+  state.cardSelectMode = false;
+  state.checkedCards.clear();
   state.cardSearchQuery = '';
   renderDecks();
 }
@@ -171,6 +204,8 @@ export function showCreateDeckForm() {
   state.selectedDeckId = null;
   state.selectedCardIdx = null;
   state.editingCardIdx = null;
+  state.cardSelectMode = false;
+  state.checkedCards.clear();
   state.cardSearchQuery = '';
   renderDecks();
   document.getElementById('manage-cards-panel').style.display = 'none';

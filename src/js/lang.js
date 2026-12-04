@@ -48,6 +48,9 @@ export const translations = {
     add_card_btn: '+ Add Card',
     edit_card_btn: 'Edit Card',
     delete_card_btn: 'Delete Card',
+    select_cards_btn: 'Select',
+    select_all_btn: 'Select all',
+    delete_selected_btn: 'Delete selected',
     enter_question_answer: 'Please enter both question and answer',
     account: 'Account',
     // ─── Landing copy ───────────────────────────────
@@ -171,6 +174,9 @@ export const translations = {
     add_card_btn: '+ Добавить карточку',
     edit_card_btn: 'Редактировать',
     delete_card_btn: 'Удалить карточку',
+    select_cards_btn: 'Выбрать',
+    select_all_btn: 'Выбрать все',
+    delete_selected_btn: 'Удалить выбранные',
     enter_question_answer: 'Пожалуйста, введите и вопрос, и ответ',
     account: 'Аккаунт',
     // ─── Landing copy ───────────────────────────────
@@ -294,6 +300,9 @@ export const translations = {
     add_card_btn: '+ Añadir tarjeta',
     edit_card_btn: 'Editar tarjeta',
     delete_card_btn: 'Eliminar tarjeta',
+    select_cards_btn: 'Seleccionar',
+    select_all_btn: 'Seleccionar todo',
+    delete_selected_btn: 'Eliminar seleccionadas',
     enter_question_answer: 'Por favor, ingresa tanto la pregunta como la respuesta',
     account: 'Cuenta',
     // ─── Landing copy ───────────────────────────────

@@ -15,6 +15,8 @@ export const state = {
   decks: [],
   selectedDeckId: null,
   selectedCardIdx: null,
+  cardSelectMode: false,         // "Select" mode: tick several cards and delete them at once
+  checkedCards: new Set(),       // card indexes ticked in that mode
   editingCardIdx: null,
   cardSearchQuery: '',
   confirmCallback: null,         // what the shared "are you sure?" dialog does on Yes

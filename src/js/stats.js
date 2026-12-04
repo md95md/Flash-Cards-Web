@@ -38,7 +38,14 @@ export function renderStats() {
     count.className = 'stat-deck-count' + (learned > 0 ? ' earned' : '');
     count.textContent = learned + '/' + total;
 
-    card.append(name, percent, count);
+    card.append(name);
+    if (deck.description) {
+      const desc = document.createElement('div');
+      desc.className = 'deck-description';
+      desc.textContent = deck.description;
+      card.append(desc);
+    }
+    card.append(percent, count);
     deckList.appendChild(card);
   });
 

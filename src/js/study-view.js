@@ -26,11 +26,13 @@ export function renderStudyDecks() {
     title.className = 'deck-item-title';
     title.textContent = deck.name;
 
-    const stats = document.createElement('div');
-    stats.className = 'deck-item-stats';
-    stats.textContent = deck.cards.length + ' ' + t('cards_count');
-
-    info.append(title, stats);
+    info.append(title);
+    if (deck.description) {
+      const subtitle = document.createElement('div');
+      subtitle.className = 'deck-item-stats';
+      subtitle.textContent = deck.description;
+      info.append(subtitle);
+    }
 
     const actions = document.createElement('div');
     actions.className = 'deck-actions';
