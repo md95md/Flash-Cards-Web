@@ -51,11 +51,8 @@ class AuthShowcase extends HTMLElement {
 customElements.define('auth-showcase', AuthShowcase);
 
 
-/* Bootstrap: restore saved accent color */
-const savedAccentColor = localStorage.getItem('accent_color');
-if (savedAccentColor) {
-  document.documentElement.style.setProperty('--c-muted', savedAccentColor);
-}
+// the interface-colour picker was removed: drop any value it saved earlier
+localStorage.removeItem('accent_color');
 
 onAuthChange(user => {
     if (user) {
@@ -151,6 +148,18 @@ let cardSearchQuery = '';
 let currentStudyDeckId = null;
 let currentReviewMode = false;
 let isFlipped = false;
+let animateCardIn = false;      // next rendered card slides in from behind
+let celebrateNext = false;      // next render plays the "correct answer" effect
+
+// Peeking: turning a card over to see the answer counts as "don't know".
+// The answer stays visible for a moment, then the card leaves to the left.
+const FLIP_MS = 600;            // must match the .flashcard transform transition
+let isPeeked = false;
+let peekTimer = null;
+let peekStart = 0;
+let peekReadMs = 0;             // how long the answer stays visible after the flip
+let displayedProgress = null;   // % currently shown in the study header
+let progressAnimFrame = 0;
 let cardSequence = [];
 let cardSequenceIndex = 0;
 let sessionCorrectCount = 0;
@@ -1011,7 +1020,9 @@ function startStudy(deckId, reviewMode = false) {
 
   buildCardSequence(deckId);
   cardSequenceIndex = 0;
+  cancelPeek();
   isFlipped = false;
+  displayedProgress = null;
   sessionCorrectCount = 0;
   sessionWrongCount = 0;
   sessionRepeatCount = 0;
@@ -1050,6 +1061,7 @@ function renderStudyMode() {
 
     panel.append(h2, p, backBtn);
     container.appendChild(panel);
+    celebrateNext = false;
     return;
   }
 
@@ -1057,6 +1069,8 @@ function renderStudyMode() {
   const currentCard = deck.cards[currentCardIdx];
   const learnedCount = deck.cards.filter(c => c.correct > 0).length;
   const totalCount = deck.cards.length;
+
+ let progress, progressFrom, progressAnimated = false, progressPct, progressFill;
 
  const header = document.createElement('div');
   header.className = 'study-header';
@@ -1073,21 +1087,27 @@ function renderStudyMode() {
   if (currentReviewMode) {
     const counter = document.createElement('div');
     counter.className = 'progress-percent';
+    progressPct = counter;
     counter.textContent = `${cardSequenceIndex + 1} / ${cardSequence.length}`;
     headerTop.appendChild(counter);
     header.appendChild(headerTop);
   } else {
-    const progress = Math.round((learnedCount / totalCount) * 100);
-    const pct = document.createElement('div');
-    pct.className = 'progress-percent';
-    pct.textContent = progress + '%';
-    headerTop.appendChild(pct);
+    progress = Math.round((learnedCount / totalCount) * 100);
+    // when progress grew since the last render, start from the old value and animate up
+    progressFrom = displayedProgress ?? progress;
+    progressAnimated = progressFrom !== progress && !prefersReducedMotion();
+    const shown = progressAnimated ? progressFrom : progress;
+
+    progressPct = document.createElement('div');
+    progressPct.className = 'progress-percent';
+    progressPct.textContent = Math.round(shown) + '%';
+    headerTop.appendChild(progressPct);
 
     const progressBar = document.createElement('div');
     progressBar.className = 'progress-bar';
-    const progressFill = document.createElement('div');
+    progressFill = document.createElement('div');
     progressFill.className = 'progress-fill';
-    progressFill.style.width = progress + '%';
+    progressFill.style.width = shown + '%';
     progressBar.appendChild(progressFill);
 
     header.append(headerTop, progressBar);
@@ -1098,7 +1118,8 @@ function renderStudyMode() {
   cardContainer.className = 'card-container';
 
   const flashcard = document.createElement('div');
-  flashcard.className = 'flashcard' + (isFlipped ? ' flipped' : '');
+  flashcard.className = 'flashcard' + (isFlipped ? ' flipped' : '') + (isPeeked ? ' peeked' : '') + (animateCardIn ? ' card-enter' : '');
+  animateCardIn = false;
   flashcard.onclick = toggleFlip;
 
   const front = document.createElement('div');
@@ -1120,11 +1141,12 @@ function renderStudyMode() {
   backText.className = 'card-text';
   backText.textContent = currentCard.answer;
   back.append(backLabel, backText);
+  if (isPeeked) back.appendChild(createPeekTimer());
 
   const makeFlipHint = () => {
     const h = document.createElement('div');
     h.className = 'flip-hint';
-    h.textContent = '↑ hint';
+    h.textContent = '↑ ' + t('show_answer');
     return h;
   };
 
@@ -1147,6 +1169,7 @@ wrongBtn.textContent = t('dont_know');
   correctBtn.className = 'btn-correct';
 correctBtn.textContent = t('know');
   correctBtn.onclick = markCorrect;
+  correctBtn.disabled = isPeeked;   // a peeked card can only be "don't know"
 
   controls.append(wrongBtn, correctBtn);
 
@@ -1158,14 +1181,94 @@ correctBtn.textContent = t('know');
   exitWrap.appendChild(exitBtn);
 
   container.append(header, cardContainer, controls, exitWrap);
+
+  if (progressAnimated) animateProgress(progressPct, progressFill, progressFrom, progress);
+  else if (progress !== undefined) displayedProgress = progress;
+
+  if (celebrateNext) {
+    celebrateNext = false;
+    celebrateCorrect(header, progressFill, progressPct);
+  }
 }
 
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** "Correct answer" reward: the bar flashes a brighter, lighter colour and settles back. */
+function celebrateCorrect(header, fillEl, pctEl) {
+  if (prefersReducedMotion()) return;
+  header.classList.add('celebrate');
+  pctEl?.classList.add('celebrate');
+  fillEl?.classList.add('celebrate');
+}
+
+/** Grow the bar, run a highlight wave across it and count the number up. */
+function animateProgress(pctEl, fillEl, from, to) {
+  cancelAnimationFrame(progressAnimFrame);
+  const duration = 900;
+  void fillEl.offsetWidth;            // commit the start width before changing it
+  fillEl.classList.add('growing');
+  pctEl.classList.add('bump');
+  fillEl.style.width = to + '%';
+
+  const start = performance.now();
+  const tick = now => {
+    const k = Math.min(1, (now - start) / duration);
+    displayedProgress = from + (to - from) * (1 - Math.pow(1 - k, 3));
+    pctEl.textContent = Math.round(displayedProgress) + '%';
+    if (k < 1) {
+      progressAnimFrame = requestAnimationFrame(tick);
+    } else {
+      displayedProgress = to;
+      fillEl.classList.remove('growing');
+      pctEl.classList.remove('bump');
+    }
+  };
+  progressAnimFrame = requestAnimationFrame(tick);
+}
+
+/** Turn the card over. Seeing the answer = "don't know": after a reading pause the card goes left. */
 function toggleFlip() {
-  isFlipped = !isFlipped;
-  renderStudyMode();
+  if (isPeeked) return;                       // already peeked, the outcome is decided
+  const deck = decks.find(d => d.id === currentStudyDeckId);
+  const answer = deck?.cards[cardSequence[cardSequenceIndex]]?.answer ?? '';
+  peekReadMs = Math.min(4000, 1200 + answer.length * 40);   // longer answers get more time
+
+  isFlipped = true;
+  isPeeked = true;
+  peekStart = Date.now();
+  peekTimer = setTimeout(markWrong, FLIP_MS + peekReadMs);
+
+  // change the live element (not a re-render) so the CSS flip transition can play
+  const card = document.querySelector('#study-content .flashcard');
+  if (!card) { renderStudyMode(); return; }
+  card.classList.add('flipped', 'peeked');
+  card.querySelector('.flashcard-back').appendChild(createPeekTimer());
+  const know = document.querySelector('#study-content .btn-correct');
+  if (know) know.disabled = true;
+}
+
+function cancelPeek() {
+  clearTimeout(peekTimer);
+  peekTimer = null;
+  isPeeked = false;
+}
+
+/** Countdown strip on the answer side; starts once the flip has finished. */
+function createPeekTimer() {
+  const bar = document.createElement('div');
+  bar.className = 'peek-timer';
+  const fill = document.createElement('span');
+  // negative delay when re-rendered mid-countdown, so the strip carries on where it was
+  fill.style.animationDuration = peekReadMs + 'ms';
+  fill.style.animationDelay = (FLIP_MS - (Date.now() - peekStart)) + 'ms';
+  bar.appendChild(fill);
+  return bar;
 }
 
 function markCorrect() {
+  if (isPeeked) return;   // peeked cards count as "don't know"
   const idx = cardSequence[cardSequenceIndex];
   const deck = decks.find(d => d.id === currentStudyDeckId);
   deck.cards[idx].correct++;
@@ -1173,7 +1276,8 @@ function markCorrect() {
   sessionCorrectCount++;
   if (currentReviewMode) sessionRepeatCount++;
   saveDeck(currentUser.uid, deck);
-  nextCard();
+  celebrateNext = true;
+  nextCard('right');
 }
 
 function markWrong() {
@@ -1184,13 +1288,34 @@ function markWrong() {
   if (currentReviewMode) sessionRepeatCount++;
   saveDeck(currentUser.uid, deck);
   cardSequence.push(idx);
-  nextCard();
+  nextCard('left');
 }
 
-function nextCard() {
+/** direction: 'left' (don't know) or 'right' (know) — the old card drifts that way and fades out
+ *  while the next card appears from behind it. */
+function nextCard(direction) {
+  const leaving = direction && !prefersReducedMotion()
+    ? document.querySelector('#study-content .flashcard')
+    : null;
+  const ghostCard = leaving ? leaving.cloneNode(true) : null;
+  ghostCard?.classList.remove('card-enter');   // the copy must not replay the entrance
+  ghostCard?.querySelector('.peek-timer')?.remove();
+
   cardSequenceIndex++;
+  cancelPeek();
   isFlipped = false;
+  animateCardIn = !!ghostCard;
   renderStudyMode();
+
+  const cardContainer = document.querySelector('#study-content .card-container');
+  if (ghostCard && cardContainer) {
+    const ghost = document.createElement('div');
+    ghost.className = `card-ghost leave-${direction}`;
+    ghost.appendChild(ghostCard);
+    ghost.addEventListener('animationend', () => ghost.remove());
+    setTimeout(() => ghost.remove(), 700);   // safety net (e.g. background tab)
+    cardContainer.appendChild(ghost);
+  }
 }
 
 function pruneOldSessions(deck) {
@@ -1200,6 +1325,7 @@ function pruneOldSessions(deck) {
 }
 
 function exitStudy() {
+  cancelPeek();
   if (currentStudyDeckId) {
     const deck = decks.find(d => d.id === currentStudyDeckId);
     if (deck && (sessionCorrectCount > 0 || sessionWrongCount > 0 || sessionRepeatCount > 0)) {
@@ -1522,6 +1648,7 @@ function handleLogout()
 /* render account info */
 
 function switchTab(tab) {
+  cancelPeek();
   document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   document.getElementById(tab).classList.add('active');
@@ -1562,34 +1689,8 @@ function renderAccount() {
   logoutBtn.textContent = 'Sign Out';
   logoutBtn.onclick = handleLogout;
 
-  const colorRow = document.createElement('div');
-  colorRow.className = 'form-group';
-  const colorLabel = document.createElement('label');
-  colorLabel.textContent = t('accent_color');
-  const colorSwatches = document.createElement('div');
-  colorSwatches.className = 'color-swatches';
-  const COLORS = ['#E0E7FF', '#FEF3C7', '#CFFAFE'];
-  const activeMuted = getComputedStyle(document.documentElement).getPropertyValue('--c-muted').trim();
-  COLORS.forEach(hex => {
-    const btn = document.createElement('button');
-    btn.className = 'color-swatch' + (activeMuted === hex ? ' active' : '');
-    btn.style.setProperty('--swatch-color', hex);
-    btn.title = hex;
-    btn.onclick = () => setAccentColor(hex);
-    colorSwatches.appendChild(btn);
-  });
-  colorRow.append(colorLabel, colorSwatches);
-
-  panel.append(title, email, passRow, colorRow, logoutBtn);
+  panel.append(title, email, passRow, logoutBtn);
   container.appendChild(panel);
-}
-
-function setAccentColor(hex) {
-  document.documentElement.style.setProperty('--c-muted', hex);
-  localStorage.setItem('accent_color', hex);
-  document.querySelectorAll('.color-swatch').forEach(btn => {
-    btn.classList.toggle('active', btn.style.getPropertyValue('--swatch-color') === hex);
-  });
 }
 
 function goToSignIn() {

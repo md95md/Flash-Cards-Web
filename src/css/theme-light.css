@@ -1,7 +1,7 @@
 :root {
   /* ── Palette ── */
   --c-bg:     #FFFFFF;   /* surface */
-  --c-muted:  #E0E7FF;   /* soft brand tint: hovers, selected states, "interface color" swatches */
+  --c-muted:  #E0E7FF;   /* soft brand tint: hovers, selected states */
   --c-accent: #6366F1;   /* brand indigo: accents, active elements */
   --c-danger: #F43F5E;
 
@@ -12,6 +12,7 @@
   --info:          #06B6D4;   /* bonuses, hints */
   --success:       #10B981;   /* correct / easy */
   --success-edge:  #059669;
+  --celebrate:     #34D399;   /* bright light flash of the progress bar on a correct answer */
   --danger:        #F43F5E;   /* mistake / repeat */
   --danger-edge:   #E11D48;
 

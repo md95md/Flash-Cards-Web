@@ -45,7 +45,6 @@ export const translations = {
     delete_card_btn: 'Delete Card',
     enter_question_answer: 'Please enter both question and answer',
     account: 'Account',
-    accent_color: 'Interface color',
     // ─── Landing copy ───────────────────────────────
     hero_title: "POV: you're finally studying (for real)",
     hero_sub: 'Flash Card Game is a system that actually works',
@@ -59,6 +58,7 @@ export const translations = {
     landing_desc: 'Create decks, flip cards and see what you actually remember.',
     create_account: 'Create account',
     tap_to_reveal: 'Tap to reveal',
+    show_answer: 'show answer',
     have_account: 'Already have an account?',
     no_account: 'New here?',
     // ────────────────────────────────────────────────
@@ -161,7 +161,6 @@ export const translations = {
     delete_card_btn: 'Удалить карточку',
     enter_question_answer: 'Пожалуйста, введите и вопрос, и ответ',
     account: 'Аккаунт',
-    accent_color: 'Цвет интерфейса',
     // ─── Landing copy ───────────────────────────────
     hero_title: 'POV: ты наконец учишься (на самом деле)',
     hero_sub: 'Flash Card Game — это система, которая реально работает',
@@ -175,6 +174,7 @@ export const translations = {
     landing_desc: 'Создавайте колоды, переворачивайте карточки и смотрите, что вы действительно запомнили.',
     create_account: 'Создать аккаунт',
     tap_to_reveal: 'Нажмите, чтобы открыть',
+    show_answer: 'показать ответ',
     have_account: 'Уже есть аккаунт?',
     no_account: 'Впервые здесь?',
     // ────────────────────────────────────────────────
@@ -277,7 +277,6 @@ export const translations = {
     delete_card_btn: 'Eliminar tarjeta',
     enter_question_answer: 'Por favor, ingresa tanto la pregunta como la respuesta',
     account: 'Cuenta',
-    accent_color: 'Color de interfaz',
     // ─── Landing copy ───────────────────────────────
     hero_title: 'POV: por fin estás estudiando (en serio)',
     hero_sub: 'Flash Card Game es un sistema que realmente funciona',
@@ -291,6 +290,7 @@ export const translations = {
     landing_desc: 'Crea mazos, voltea tarjetas y descubre lo que realmente recuerdas.',
     create_account: 'Crear cuenta',
     tap_to_reveal: 'Toca para ver',
+    show_answer: 'mostrar respuesta',
     have_account: '¿Ya tienes cuenta?',
     no_account: '¿Eres nuevo?',
     // ────────────────────────────────────────────────

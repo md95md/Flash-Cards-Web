@@ -2,6 +2,7 @@ body.dark {
   --c-bg:     #1A1D27;
   --c-muted:  #2A3052;
   --c-accent: #A5B4FC;   /* lighter indigo for text/accents on dark */
+  --color: rgb(36, 36, 36);   /* grid line colour */
 
   /* ── Surfaces ── */
   --app-bg:         #0F1117;

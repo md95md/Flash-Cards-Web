@@ -8,7 +8,12 @@ body {
   margin: 0;
   padding: 0;
   font-family: 'Nunito', sans-serif;
+  --color: rgb(233, 233, 233);   /* grid line colour */
   background-color: var(--app-bg);
+  background-image:
+    linear-gradient(0deg, transparent 24%, var(--color) 25%, var(--color) 26%, transparent 27%, transparent 74%, var(--color) 75%, var(--color) 76%, transparent 77%, transparent),
+    linear-gradient(90deg, transparent 24%, var(--color) 25%, var(--color) 26%, transparent 27%, transparent 74%, var(--color) 75%, var(--color) 76%, transparent 77%, transparent);
+  background-size: 45px 45px;
   color: var(--text-primary);
   overflow-y: scroll;
 }
@@ -86,10 +91,16 @@ button {
   letter-spacing: 0.2px;
 }
 
-button:not(.tab-btn, .color-swatch, .btn-link, .panel-close-btn, .stat-table-edit-btn,
+button:not(.tab-btn, .btn-link, .panel-close-btn, .stat-table-edit-btn,
            .lang-switcher, .stat-session-del-btn, .export-delete-btn):active {
   margin-top: 2px;
   border-bottom-width: 2px;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 button:focus-visible {
@@ -328,30 +339,6 @@ button:focus-visible {
   margin-top: 0.25rem;
 }
 
-/* ─── Color swatches ─────────────────────────────────────────────────────────── */
-
-.color-swatches {
-  display: flex;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-.color-swatch {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2.5px solid transparent;
-  background-color: var(--swatch-color);
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s;
-  padding: 0;
-}
-
-.color-swatch.active {
-  border-color: var(--c-accent);
-  transform: scale(1.15);
-}
-
 /* ─── Deck grid ─────────────────────────────────────────────────────────────── */
 
 .decks-grid {
@@ -516,6 +503,9 @@ button:focus-visible {
 }
 
 .progress-percent {
+  display: inline-block;
+  transform-origin: right center;
+  font-variant-numeric: tabular-nums;
   font-size: 16px;
   font-weight: 800;
   color: var(--c-accent);
@@ -530,15 +520,68 @@ button:focus-visible {
 }
 
 .progress-fill {
+  position: relative;
+  overflow: hidden;
   height: 100%;
   background: var(--brand);
   border-radius: var(--radius-pill);
-  transition: width 0.3s;
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* highlight wave running across the bar while it grows */
+.progress-fill.growing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: progress-wave 0.9s ease-in-out;
+}
+
+.progress-percent.bump {
+  animation: percent-bump 0.9s ease-out;
+}
+
+/* correct answer: the bar flashes a brighter, lighter colour and returns to brand */
+.progress-fill.celebrate {
+  animation: fill-celebrate 1.6s ease-out;
+}
+
+.progress-percent.celebrate {
+  animation: percent-bump 0.9s ease-out, percent-celebrate 1.6s ease-out;
+}
+
+.study-header.celebrate {
+  animation: header-glow 1.6s ease-out;
+}
+
+@keyframes fill-celebrate {
+  0%       { background-color: var(--brand); }
+  12%, 55% { background-color: var(--celebrate); }
+  100%     { background-color: var(--brand); }
+}
+
+@keyframes percent-celebrate {
+  12%, 55% { color: var(--success-edge); }
+}
+
+@keyframes header-glow {
+  12%, 45% { border-color: var(--celebrate); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25); }
+}
+
+@keyframes progress-wave {
+  to { transform: translateX(100%); }
+}
+
+@keyframes percent-bump {
+  30% { transform: scale(1.3); }
+  100% { transform: scale(1); }
 }
 
 /* ─── Flashcard ──────────────────────────────────────────────────────────────── */
 
 .card-container {
+  position: relative;
   perspective: 1000px;
   margin: 2rem 0;
   min-height: 300px;
@@ -552,7 +595,9 @@ button:focus-visible {
   bottom: 0.75rem;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
   color: var(--text-secondary);
   user-select: none;
   pointer-events: none;
@@ -571,6 +616,54 @@ button:focus-visible {
 
 .flashcard.flipped {
   transform: rotateY(180deg);
+}
+
+/* next card appears from behind the one that is leaving */
+.flashcard.card-enter {
+  animation: card-enter 0.4s ease-out backwards;
+}
+
+/* copy of the previous card: drifts sideways and fades out on top */
+.card-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-ghost.leave-left  { animation: card-leave-left 0.4s ease-in forwards; }
+.card-ghost.leave-right { animation: card-leave-right 0.4s ease-in forwards; }
+
+/* the leaving card stays fully opaque for most of the move and only vanishes at the very end,
+   so its text never overlaps the next card's text */
+@keyframes card-leave-left {
+  0%, 80% { opacity: 1; }
+  100%    { transform: translateX(-70px) rotate(-5deg); opacity: 0; }
+}
+
+@keyframes card-leave-right {
+  0%, 80% { opacity: 1; }
+  100%    { transform: translateX(70px) rotate(5deg); opacity: 0; }
+}
+
+/* the next card is opaque but hidden behind the leaving one; it just settles into place */
+@keyframes card-enter {
+  from { transform: scale(0.92) translateY(14px); }
+  to   { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard.card-enter,
+  .card-ghost,
+  .progress-fill.growing::after,
+  .progress-fill.celebrate,
+  .progress-percent.bump,
+  .progress-percent.celebrate,
+  .study-header.celebrate { animation: none; }
+  .progress-fill { transition: none; }
 }
 
 .flashcard-content,
@@ -597,6 +690,38 @@ button:focus-visible {
   transform: rotateY(180deg);
   border-color: var(--brand);
   border-bottom-color: var(--brand-edge);
+  overflow: hidden;
+}
+
+/* peeked at the answer = "don't know": the card is locked and a strip counts down to its exit */
+.flashcard.peeked {
+  cursor: default;
+}
+
+.flashcard.peeked .flip-hint {
+  display: none;   /* nothing to flip back to */
+}
+
+.peek-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--surface-border);
+}
+
+.peek-timer span {
+  display: block;
+  height: 100%;
+  background: var(--danger);
+  transform-origin: left center;
+  animation: peek-countdown linear both;   /* duration / delay are set inline */
+}
+
+@keyframes peek-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
 }
 
 .card-label {
@@ -997,7 +1122,6 @@ body.dark .json-hint-error {
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background: var(--surface-bg);
 }
 
 .auth-form {
@@ -1564,10 +1688,6 @@ auth-showcase {
 
   .tab-btn.active:hover {
     border-bottom-color: var(--brand);
-  }
-
-  .color-swatch:hover {
-    background-color: var(--swatch-color);
   }
 
   .deck-card:hover {
