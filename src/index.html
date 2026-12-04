@@ -223,18 +223,34 @@
             <div class="form-group">
               <div class="form-label-row">
                 <label data-i18n="question">Question</label>
-                <span class="char-counter" id="questionCounter">0/100</span>
+                <span class="char-counter" id="questionCounter">0/60</span>
               </div>
-              <textarea id="questionInput" maxlength="100"></textarea>
+              <textarea id="questionInput" maxlength="60"></textarea>
               <p id="question-limit-error" class="field-error" style="display:none;" data-i18n="card_field_limit"></p>
             </div>
             <div class="form-group">
               <div class="form-label-row">
-                <label data-i18n="answer">Answer</label>
-                <span class="char-counter" id="answerCounter">0/100</span>
+                <label for="subtitleInput" data-i18n="subtitle_optional">Subtitle (optional)</label>
+                <span class="char-counter" id="subtitleCounter">0/40</span>
               </div>
-              <textarea id="answerInput" maxlength="100"></textarea>
+              <input type="text" id="subtitleInput" maxlength="40" autocomplete="off">
+              <p id="subtitle-limit-error" class="field-error" style="display:none;" data-i18n="card_field_limit"></p>
+            </div>
+            <div class="form-group">
+              <div class="form-label-row">
+                <label data-i18n="answer">Answer</label>
+                <span class="char-counter" id="answerCounter">0/60</span>
+              </div>
+              <textarea id="answerInput" maxlength="60"></textarea>
               <p id="answer-limit-error" class="field-error" style="display:none;" data-i18n="card_field_limit"></p>
+            </div>
+            <div class="form-group">
+              <div class="form-label-row">
+                <label for="hintInput" data-i18n="hint_optional">Hint (optional)</label>
+                <span class="char-counter" id="hintCounter">0/60</span>
+              </div>
+              <input type="text" id="hintInput" maxlength="60" autocomplete="off">
+              <p id="hint-limit-error" class="field-error" style="display:none;" data-i18n="card_field_limit"></p>
             </div>
             <div class="button-row">
               <button class="btn-danger" data-i18n="cancel" onclick="hideAddCardForm()">Cancel</button>

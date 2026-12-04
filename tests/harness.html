@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- everything below is resolved against src/, so the real index.html, CSS and JS are used unchanged -->
+  <base href="../src/">
+  <title>Flashcards – input & study tests</title>
+</head>
+<body>
+<script>
+  // Build the real app page in this document, but with firebase.js replaced by the stub.
+  (async () => {
+    localStorage.clear();
+    const html = await (await fetch('index.html')).text();
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('link[rel=stylesheet]').forEach(l => document.head.appendChild(l.cloneNode()));
+    doc.querySelectorAll('script').forEach(s => s.remove());
+    document.body.innerHTML = doc.body.innerHTML;
+
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports: {
+      [new URL('js/firebase.js', document.baseURI).href]: new URL('../tests/stub-firebase.js', document.baseURI).href,
+    } });
+    document.head.appendChild(map);
+
+    // keep the app visible; the test report goes to a panel on top
+    const report = document.createElement('pre');
+    report.id = 'test-report';
+    report.style.cssText = 'position:fixed;right:8px;bottom:8px;max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:10px;background:#111;color:#eee;font:12px/1.4 monospace;z-index:99999;white-space:pre-wrap';
+    document.body.appendChild(report);
+
+    await import('./js/app.js');
+    await import('../tests/input-validation.test.js');
+  })();
+</script>
+</body>
+</html>

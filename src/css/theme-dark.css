@@ -9,7 +9,7 @@ body.dark {
   --surface-bg:     var(--c-bg);
   --surface-border: #2A2F3C;
   --surface-hover:  var(--c-muted);
-  --edge:           #0B0D12;
+  --edge:           #312E81;   /* dark indigo bottom edge of cards and buttons */
 
   /* ── Text ── */
   --text-primary:   #F3F4F6;
@@ -23,7 +23,8 @@ body.dark {
   --btn-edge:         var(--edge);
   --btn-hover-bg:     var(--c-muted);
   --btn-hover-color:  var(--text-primary);
-  --btn-hover-border: var(--surface-border);
+  --btn-hover-border: #3A4380;
+  --btn-hover-edge:   #5560C4;      /* the near-black edge turns into a lit indigo one */
 
   /* -- Danger --- */
   --btn-danger-bg:     var(--c-bg);

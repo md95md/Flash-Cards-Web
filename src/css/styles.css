@@ -239,6 +239,7 @@ button:focus-visible {
   border-radius: var(--radius-card);
   margin-bottom: 1.5rem;
   border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
 }
 
 .panel-center {
@@ -246,6 +247,7 @@ button:focus-visible {
   padding: 2rem;
   border-radius: var(--radius-card);
   border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
   text-align: center;
 }
 
@@ -485,6 +487,7 @@ button:focus-visible {
 .study-header {
   background: var(--surface-bg);
   border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
   border-radius: var(--radius-lg);
   padding: 0.75rem 1.5rem;
   width: 420px;
@@ -607,7 +610,7 @@ button:focus-visible {
 .flashcard {
   width: 100%;
   max-width: 420px;
-  min-height: 320px;
+  min-height: 360px;
   position: relative;
   cursor: pointer;
   transform-style: preserve-3d;
@@ -679,10 +682,11 @@ button:focus-visible {
   border: 2px solid var(--surface-border);
   border-bottom: 5px solid var(--edge);
   border-radius: var(--radius-card);
-  padding: 2rem;
+  padding: 1.5rem 2rem 2.75rem;   /* extra room at the bottom for the "hint" label / countdown strip */
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 /* clean reading surface on both sides; the back is told apart by its brand border */
@@ -693,9 +697,24 @@ button:focus-visible {
   overflow: hidden;
 }
 
-/* peeked at the answer = "don't know": the card is locked and a strip counts down to its exit */
+/* no hint to show (none written, already used, or the answer is open): the card is not clickable */
+.flashcard.no-hint,
 .flashcard.peeked {
   cursor: default;
+}
+
+/* hint side: cyan instead of the brand colour, so it is never mistaken for the answer */
+.flashcard.hinting .flashcard-back {
+  border-color: var(--info);
+  border-bottom-color: #0891B2;
+}
+
+.flashcard.hinting .flashcard-back .card-label {
+  color: var(--info);
+}
+
+.flashcard.hinting .peek-timer span {
+  background: var(--info);
 }
 
 .flashcard.peeked .flip-hint {
@@ -727,7 +746,7 @@ button:focus-visible {
 .card-label {
   font-size: 12px;
   color: var(--c-accent);
-  margin-bottom: 1.5rem;
+  margin-bottom: 1rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   font-weight: 800;
@@ -742,6 +761,24 @@ button:focus-visible {
   color: var(--text-primary);
   line-height: 1.6;
   text-align: center;
+  overflow-wrap: anywhere;   /* a long word with no spaces must wrap instead of leaving the card */
+  min-height: 0;
+  overflow-y: auto;          /* last resort: text that still does not fit scrolls inside the card */
+  scrollbar-width: thin;
+}
+
+
+/* optional line under the question text */
+.card-subtitle {
+  flex-shrink: 0;
+  margin-top: 0.5rem;
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .card-hint {
@@ -1007,6 +1044,7 @@ button:focus-visible {
 .dialog-box {
   background: var(--surface-bg);
   border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
   border-radius: var(--radius-card);
   padding: 2rem;
   max-width: 320px;
@@ -1604,7 +1642,7 @@ auth-showcase {
   }
 
   .flashcard {
-    min-height: 260px;
+    min-height: 320px;
   }
 
   .card-text {
@@ -1693,6 +1731,7 @@ auth-showcase {
   .deck-card:hover {
     background-color: var(--surface-hover);
     border-color: var(--brand);
+    border-bottom-color: var(--brand-edge);   /* keep the 3D edge on hover */
     transition: background 0.2s;
   }
 
@@ -1720,10 +1759,18 @@ auth-showcase {
     background-color: var(--c-muted);
   }
 
+  /* neutral buttons: the bottom edge (the "shadow") changes colour with the face instead of staying put */
+  button:not(.btn-primary, .btn-danger, .btn-correct, .btn-wrong, .btn-link, .tab-btn, .panel-close-btn,
+             .stat-table-edit-btn, .stat-session-del-btn, .export-delete-btn, .lang-switcher):hover {
+    border-color: var(--btn-hover-border);
+    border-bottom-color: var(--btn-hover-edge);
+  }
+
   .btn-danger:hover {
     background: var(--btn-danger-hover-bg);
     color: var(--btn-danger-hover-color);
     border-color: var(--btn-danger-hover-border);
+    border-bottom-color: var(--danger-edge);   /* keep the dark 3D edge, only the face changes */
   }
 
   .panel-close-btn:hover {
@@ -1745,3 +1792,22 @@ auth-showcase {
     opacity: 1;
   }
 }
+
+/* long unbroken text (user input) wraps inside lists and cards instead of stretching the layout */
+.card-list-item,
+.deck-name,
+.deck-description,
+.study-title,
+.deck-item-title {
+  overflow-wrap: anywhere;
+}
+
+/* subtitle / hint shown after "question — answer" in card lists and import / export previews */
+.card-row-subtitle,
+.card-row-hint {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+.card-row-subtitle { font-style: italic; }
+.card-row-hint     { color: var(--info); }

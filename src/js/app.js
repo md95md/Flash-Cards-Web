@@ -151,13 +151,16 @@ let isFlipped = false;
 let animateCardIn = false;      // next rendered card slides in from behind
 let celebrateNext = false;      // next render plays the "correct answer" effect
 
-// Peeking: turning a card over to see the answer counts as "don't know".
-// The answer stays visible for a moment, then the card leaves to the left.
+// "Don't know" turns the card over to show the answer (isPeeked); after a reading
+// pause the card leaves to the left. Cards with a hint field can flip once to show
+// the hint (isHinting) and then flip back so the user can still answer.
 const FLIP_MS = 600;            // must match the .flashcard transform transition
 let isPeeked = false;
+let isHinting = false;
+let hintUsed = false;
 let peekTimer = null;
 let peekStart = 0;
-let peekReadMs = 0;             // how long the answer stays visible after the flip
+let peekReadMs = 0;             // how long the answer / hint stays visible after the flip
 let displayedProgress = null;   // % currently shown in the study header
 let progressAnimFrame = 0;
 let cardSequence = [];
@@ -206,6 +209,8 @@ decks.forEach(deck => {
 }
 
 function selectDeck(id) {
+  hideDeckForm();        // the create / edit deck form and the card manager never show together
+  hideAddCardForm();
   selectedDeckId = selectedDeckId === id ? null : id;
   selectedCardIdx = null;
   editingCardIdx = null;
@@ -293,11 +298,31 @@ function renderDeckControls() {
   manageDeckSection.style.display = isCardSelected ? 'none' : 'block';
 }
 
+/** Fills a card row: "question — answer", plus the subtitle and hint when the card has them. */
+function fillCardRow(el, card) {
+  const q = document.createElement('strong');
+  q.textContent = card.question;
+  el.append(q, ' — ' + card.answer);
+  if (card.subtitle) {
+    const sub = document.createElement('span');
+    sub.className = 'card-row-subtitle';
+    sub.textContent = card.subtitle;
+    el.append(' ', sub);
+  }
+  if (card.hint) {
+    const hint = document.createElement('span');
+    hint.className = 'card-row-hint';
+    hint.textContent = '💡 ' + card.hint;
+    el.append(' ', hint);
+  }
+}
+
 function filterCards(deck, query) {
   const q = query.trim().toLowerCase();
   const all = deck.cards.map((card, idx) => ({ card, idx }));
   return q
-    ? all.filter(({ card }) => card.question.toLowerCase().includes(q) || card.answer.toLowerCase().includes(q))
+    ? all.filter(({ card }) => [card.question, card.answer, card.subtitle, card.hint]
+        .some(v => (v ?? '').toLowerCase().includes(q)))
     : all;
 }
 
@@ -317,9 +342,7 @@ function renderCardsGrid(deck, query) {
     item.onclick = () => selectCard(idx);
 
     const text = document.createElement('span');
-    const q = document.createElement('strong');
-    q.textContent = card.question;
-    text.append(q, ' — ' + card.answer);
+    fillCardRow(text, card);
     item.appendChild(text);
     grid.appendChild(item);
   });
@@ -408,8 +431,7 @@ function showEditCardForm() {
   const card = deck.cards[selectedCardIdx];
   editingCardIdx = selectedCardIdx;
 
-  document.getElementById('questionInput').value = card.question;
-  document.getElementById('answerInput').value = card.answer;
+  fillCardForm(card);
   document.getElementById('card-form-title').textContent = t('edit_card_btn');
 
   const submitBtn = document.getElementById('card-form-submit');
@@ -417,8 +439,6 @@ function showEditCardForm() {
   submitBtn.onclick = saveEditCard;
 
   initCardFieldCounters();
-  document.getElementById('questionCounter').textContent = `${card.question.length}/100`;
-  document.getElementById('answerCounter').textContent = `${card.answer.length}/100`;
 
   document.getElementById('add-card-form').style.display = 'block';
   document.getElementById('deck-action-btns').style.display = 'none';
@@ -426,8 +446,8 @@ function showEditCardForm() {
 }
 
 function saveEditCard() {
-  const question = document.getElementById('questionInput').value.trim();
-  const answer = document.getElementById('answerInput').value.trim();
+  const form = readCardForm();
+  const { question, answer } = form;
 
   if (!question || !answer) {
     alert(t('enter_question_answer'));
@@ -435,8 +455,10 @@ function saveEditCard() {
   }
 
   const deck = decks.find(d => d.id === selectedDeckId);
-  deck.cards[editingCardIdx].question = question;
-  deck.cards[editingCardIdx].answer = answer;
+  const card = deck.cards[editingCardIdx];
+  card.question = question;
+  card.answer = answer;
+  setOptionalFields(card, form);
 
   editingCardIdx = null;
   selectedCardIdx = null;
@@ -452,6 +474,15 @@ function showCreateDeckForm() {
     showLimitDialog(t('deck_limit'));
     return;
   }
+
+  // creating a deck is a mode of its own: drop the current selection and hide the card manager
+  hideAddCardForm();
+  selectedDeckId = null;
+  selectedCardIdx = null;
+  editingCardIdx = null;
+  cardSearchQuery = '';
+  renderDecks();
+  document.getElementById('manage-cards-panel').style.display = 'none';
 
   const form = document.getElementById('create-deck-form');
   form.querySelector('h3').textContent = t('create_deck');
@@ -489,6 +520,7 @@ function showCreateDeckForm() {
 
 function hideDeckForm() {
   document.getElementById('create-deck-form').style.display = 'none';
+  document.getElementById('manage-cards-panel').style.display = '';
   document.getElementById('deckNameInput').value = '';
   document.getElementById('deckDescInput').value = '';
   document.getElementById('deck-name-error').style.display = 'none';
@@ -501,8 +533,8 @@ function hideDeckForm() {
 }
 
 function createDeck() {
-  const name = document.getElementById('deckNameInput').value.trim();
-  const desc = document.getElementById('deckDescInput').value.trim();
+  const name = cleanText(document.getElementById('deckNameInput').value).slice(0, 20);
+  const desc = cleanText(document.getElementById('deckDescInput').value).slice(0, 60);
   const descError = document.getElementById('deck-desc-error');
 
   if (!name) {
@@ -544,8 +576,8 @@ function showEditDeckForm() {
 }
 
 function saveEditDeck() {
-  const name = document.getElementById('deckNameInput').value.trim();
-  const desc = document.getElementById('deckDescInput').value.trim();
+  const name = cleanText(document.getElementById('deckNameInput').value).slice(0, 20);
+  const desc = cleanText(document.getElementById('deckDescInput').value).slice(0, 60);
 
   if (!name) {
     alert(t('deck_name'));
@@ -592,29 +624,65 @@ function showLimitDialog(msg) {
 
 // ─── Card form ────────────────────────────────────────────────────────────────
 
+// Limits keep every text inside the card without shrinking the font (the card has a fixed size).
+const CARD_FIELDS = [
+  { key: 'question', max: 60 },
+  { key: 'subtitle', max: 40 },
+  { key: 'answer',   max: 60 },
+  { key: 'hint',     max: 60 },
+];
+const CARD_MAX = Object.fromEntries(CARD_FIELDS.map(f => [f.key, f.max]));
+
+/** Normalises user text: drops control / zero-width / bidi-override characters and lone surrogates,
+ *  collapses runs of spaces and blank lines, trims. Text made only of invisible characters ends up empty. */
+function cleanText(value) {
+  return String(value ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF\uFFFD]/g, '')
+    .replace(/[ \t\u00A0\u2000-\u200A\u3000]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function initCardFieldCounters() {
-  const questionInput = document.getElementById('questionInput');
-  const answerInput = document.getElementById('answerInput');
-  const questionCounter = document.getElementById('questionCounter');
-  const answerCounter = document.getElementById('answerCounter');
-  const questionError = document.getElementById('question-limit-error');
-  const answerError = document.getElementById('answer-limit-error');
+  CARD_FIELDS.forEach(({ key, max }) => {
+    const input = document.getElementById(key + 'Input');
+    const counter = document.getElementById(key + 'Counter');
+    const error = document.getElementById(key + '-limit-error');
+    input.oninput = () => {
+      const len = input.value.length;
+      counter.textContent = `${len}/${max}`;
+      counter.classList.toggle('char-counter--limit', len === max);
+      error.style.display = len === max ? 'block' : 'none';
+      error.textContent = t('card_field_limit').replace('100', max);
+    };
+  });
+}
 
-  questionInput.oninput = () => {
-    const len = questionInput.value.length;
-    questionCounter.textContent = `${len}/100`;
-    questionCounter.classList.toggle('char-counter--limit', len === 100);
-    questionError.style.display = len === 100 ? 'block' : 'none';
-    questionError.textContent = t('card_field_limit');
-  };
+// Fills the card form (empty when card is null) and refreshes counters / errors.
+function fillCardForm(card) {
+  CARD_FIELDS.forEach(({ key, max }) => {
+    const value = card?.[key] ?? '';
+    document.getElementById(key + 'Input').value = value;
+    const counter = document.getElementById(key + 'Counter');
+    counter.textContent = `${value.length}/${max}`;
+    counter.classList.remove('char-counter--limit');
+    document.getElementById(key + '-limit-error').style.display = 'none';
+  });
+}
 
-  answerInput.oninput = () => {
-    const len = answerInput.value.length;
-    answerCounter.textContent = `${len}/100`;
-    answerCounter.classList.toggle('char-counter--limit', len === 100);
-    answerError.style.display = len === 100 ? 'block' : 'none';
-    answerError.textContent = t('card_field_limit');
-  };
+function readCardForm() {
+  const read = key => cleanText(document.getElementById(key + 'Input').value).slice(0, CARD_MAX[key]);
+  return { question: read('question'), answer: read('answer'), subtitle: read('subtitle'), hint: read('hint') };
+}
+
+// Optional fields are stored only when filled (the database rejects undefined).
+function setOptionalFields(card, { subtitle, hint }) {
+  if (subtitle) card.subtitle = subtitle; else delete card.subtitle;
+  if (hint) card.hint = hint; else delete card.hint;
+  return card;
 }
 
 function showAddCardForm() {
@@ -623,7 +691,7 @@ function showAddCardForm() {
     return;
   }
   editingCardIdx = null;
-  document.getElementById('questionInput').value = '';
+  fillCardForm(null);
   document.getElementById('card-form-title').textContent = t('add_card');
 
   const submitBtn = document.getElementById('card-form-submit');
@@ -639,14 +707,7 @@ function showAddCardForm() {
 
 function hideAddCardForm() {
   document.getElementById('add-card-form').style.display = 'none';
-  document.getElementById('questionInput').value = '';
-  document.getElementById('answerInput').value = '';
-  document.getElementById('questionCounter').textContent = '0/100';
-  document.getElementById('answerCounter').textContent = '0/100';
-  document.getElementById('questionCounter').classList.remove('char-counter--limit');
-  document.getElementById('answerCounter').classList.remove('char-counter--limit');
-  document.getElementById('question-limit-error').style.display = 'none';
-  document.getElementById('answer-limit-error').style.display = 'none';
+  fillCardForm(null);
   document.getElementById('deck-action-btns')?.style &&
     (document.getElementById('deck-action-btns').style.display = 'flex');
   document.getElementById('card-toolbar').style.display = 'flex';
@@ -672,7 +733,9 @@ function showJsonHintDialog(showError = false) {
   const example = `[
   {
     "question": "What is the capital of France?",
-    "answer": "Paris"
+    "answer": "Paris",
+    "subtitle": "Europe",
+    "hint": "City on the Seine"
   },
   {
     "question": "2 + 2 = ?",
@@ -737,11 +800,15 @@ function importJSON(event) {
     }
 
     const parsed = [];
+    const field = (value, max) => cleanText(typeof value === 'object' ? '' : value).slice(0, max);
     for (const item of data) {
-      const question = (item.question || item.front || '').toString().trim();
-      const answer = (item.answer || item.back || '').toString().trim();
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;   // null, numbers, strings, nested arrays
+      const question = field(item.question ?? item.front, CARD_MAX.question);
+      const answer = field(item.answer ?? item.back, CARD_MAX.answer);
       if (!question || !answer) continue;
-      parsed.push({ question, answer });
+      const subtitle = field(item.subtitle, CARD_MAX.subtitle);
+      const hint = field(item.hint, CARD_MAX.hint);
+      parsed.push(setOptionalFields({ question, answer }, { subtitle, hint }));
     }
 
     if (parsed.length === 0) {
@@ -787,9 +854,7 @@ function showImportPreview(allCards, skipped = 0, newCards = allCards) {
     const item = document.createElement('div');
     item.className = 'card-list-item' + (isDup ? ' card-duplicate' : '');
     const text = document.createElement('span');
-    const q = document.createElement('strong');
-    q.textContent = card.question;
-    text.append(q, ' — ' + card.answer);
+    fillCardRow(text, card);
     item.appendChild(text);
     list.appendChild(item);
   });
@@ -818,7 +883,7 @@ function confirmImport() {
   }
 
   pendingImportCards.forEach((card, i) => {
-    deck.cards.push({ id: Date.now() + i, question: card.question, answer: card.answer, correct: 0, total: 0 });
+    deck.cards.push(setOptionalFields({ id: Date.now() + i, question: card.question, answer: card.answer, correct: 0, total: 0 }, card));
   });
   saveDeck(currentUser.uid, deck);
   pendingImportCards = [];
@@ -842,9 +907,7 @@ function renderExportPreviewList() {
     item.className = 'card-list-item';
 
     const text = document.createElement('span');
-    const q = document.createElement('strong');
-    q.textContent = card.question;
-    text.append(q, ' — ' + card.answer);
+    fillCardRow(text, card);
 
     const delBtn = document.createElement('button');
     delBtn.className = 'btn-danger export-delete-btn';
@@ -866,7 +929,7 @@ function triggerExportJSON() {
   const deck = decks.find(d => d.id === selectedDeckId);
   if (!deck || deck.cards.length === 0) return;
 
-  pendingExportCards = deck.cards.map(({ question, answer }) => ({ question, answer }));
+  pendingExportCards = deck.cards.map(c => setOptionalFields({ question: c.question, answer: c.answer }, c));
 
   document.getElementById('export-preview-title').textContent =
     pendingExportCards.length + ' ' + t('export_json_title');
@@ -896,8 +959,8 @@ function cancelExport() {
 }
 
 function addCard() {
-  const question = document.getElementById('questionInput').value.trim();
-  const answer = document.getElementById('answerInput').value.trim();
+  const form = readCardForm();
+  const { question, answer } = form;
 
   if (!question || !answer) {
     alert(t('enter_question_answer'));
@@ -911,7 +974,7 @@ function addCard() {
     return;
   }
 
-  deck.cards.push({ id: Date.now(), question, answer, correct: 0, total: 0 });
+  deck.cards.push(setOptionalFields({ id: Date.now(), question, answer, correct: 0, total: 0 }, form));
 
   saveDeck(currentUser.uid, deck);
   hideAddCardForm();
@@ -1117,10 +1180,17 @@ function renderStudyMode() {
   const cardContainer = document.createElement('div');
   cardContainer.className = 'card-container';
 
+  const canHint = !!currentCard.hint && !hintUsed && !isPeeked;
+
   const flashcard = document.createElement('div');
-  flashcard.className = 'flashcard' + (isFlipped ? ' flipped' : '') + (isPeeked ? ' peeked' : '') + (animateCardIn ? ' card-enter' : '');
+  flashcard.className = 'flashcard'
+    + (isFlipped ? ' flipped' : '')
+    + (isPeeked ? ' peeked' : '')
+    + (isHinting ? ' hinting' : '')
+    + (canHint ? '' : ' no-hint')
+    + (animateCardIn ? ' card-enter' : '');
   animateCardIn = false;
-  flashcard.onclick = toggleFlip;
+  flashcard.onclick = useHint;
 
   const front = document.createElement('div');
   front.className = 'flashcard-content';
@@ -1131,27 +1201,28 @@ function renderStudyMode() {
   frontText.className = 'card-text';
   frontText.textContent = currentCard.question;
   front.append(frontLabel, frontText);
+  if (currentCard.subtitle) {
+    const sub = document.createElement('div');
+    sub.className = 'card-subtitle';
+    sub.textContent = currentCard.subtitle;
+    front.appendChild(sub);
+  }
+  if (canHint) {
+    const h = document.createElement('div');
+    h.className = 'flip-hint';
+    h.textContent = '↑ ' + t('hint');
+    front.appendChild(h);
+  }
 
   const back = document.createElement('div');
   back.className = 'flashcard-content flashcard-back';
   const backLabel = document.createElement('div');
   backLabel.className = 'card-label';
-  backLabel.textContent = t('answer');
   const backText = document.createElement('div');
   backText.className = 'card-text';
-  backText.textContent = currentCard.answer;
+  setBackFace(backLabel, backText, currentCard, isHinting);
   back.append(backLabel, backText);
-  if (isPeeked) back.appendChild(createPeekTimer());
-
-  const makeFlipHint = () => {
-    const h = document.createElement('div');
-    h.className = 'flip-hint';
-    h.textContent = '↑ ' + t('show_answer');
-    return h;
-  };
-
-  front.appendChild(makeFlipHint());
-  back.appendChild(makeFlipHint());
+  if (isPeeked || isHinting) back.appendChild(createPeekTimer());
 
   flashcard.append(front, back);
   cardContainer.appendChild(flashcard);
@@ -1161,15 +1232,16 @@ function renderStudyMode() {
   controls.className = 'controls';
 
   const wrongBtn = document.createElement('button');
-wrongBtn.className = 'btn-wrong';
-wrongBtn.textContent = t('dont_know');
-  wrongBtn.onclick = markWrong;
+  wrongBtn.className = 'btn-wrong';
+  wrongBtn.textContent = t('dont_know');
+  wrongBtn.onclick = dontKnow;
+  wrongBtn.disabled = isHinting;
 
   const correctBtn = document.createElement('button');
   correctBtn.className = 'btn-correct';
-correctBtn.textContent = t('know');
+  correctBtn.textContent = t('know');
   correctBtn.onclick = markCorrect;
-  correctBtn.disabled = isPeeked;   // a peeked card can only be "don't know"
+  correctBtn.disabled = isPeeked || isHinting;   // can't claim "know" while the answer / hint is on screen
 
   controls.append(wrongBtn, correctBtn);
 
@@ -1228,34 +1300,108 @@ function animateProgress(pctEl, fillEl, from, to) {
   progressAnimFrame = requestAnimationFrame(tick);
 }
 
-/** Turn the card over. Seeing the answer = "don't know": after a reading pause the card goes left. */
-function toggleFlip() {
-  if (isPeeked) return;                       // already peeked, the outcome is decided
-  const deck = decks.find(d => d.id === currentStudyDeckId);
-  const answer = deck?.cards[cardSequence[cardSequenceIndex]]?.answer ?? '';
-  peekReadMs = Math.min(4000, 1200 + answer.length * 40);   // longer answers get more time
+/** Fills the back face with the hint (showHint) or the answer. */
+function setBackFace(labelEl, textEl, card, showHint) {
+  labelEl.textContent = showHint ? t('hint') : t('answer');
+  textEl.textContent = showHint ? card.hint : card.answer;
+}
 
+function currentStudyCard() {
+  const deck = decks.find(d => d.id === currentStudyDeckId);
+  return deck?.cards[cardSequence[cardSequenceIndex]];
+}
+
+function readingTime(text) {
+  return Math.min(4000, 1200 + text.length * 40);   // longer text gets more time
+}
+
+/** Cards with a hint: flip to the hint once, pause, flip back. Both answers stay disabled meanwhile. */
+function useHint() {
+  const card = currentStudyCard();
+  if (!card?.hint || hintUsed || isPeeked || isHinting) return;
+
+  peekReadMs = readingTime(card.hint);
+  isHinting = true;
+  hintUsed = true;
+  isFlipped = true;
+  peekStart = Date.now();
+  peekTimer = setTimeout(endHint, FLIP_MS + peekReadMs);
+
+  // change the live element (not a re-render) so the CSS flip transition can play
+  const el = document.querySelector('#study-content .flashcard');
+  if (!el) { renderStudyMode(); return; }
+  const back = el.querySelector('.flashcard-back');
+  setBackFace(back.querySelector('.card-label'), back.querySelector('.card-text'), card, true);
+  back.appendChild(createPeekTimer());
+  el.classList.add('flipped', 'hinting', 'no-hint');
+  el.querySelector('.flip-hint')?.remove();
+  setStudyButtons(true, true);
+}
+
+function endHint() {
+  peekTimer = null;
+  isHinting = false;
+  isFlipped = false;
+  const el = document.querySelector('#study-content .flashcard');
+  if (!el) return;
+  el.classList.remove('flipped');
+  setStudyButtons(false, false);
+  // swap the back face to the answer only after it has turned away
+  setTimeout(() => {
+    if (!el.isConnected || isHinting) return;
+    el.classList.remove('hinting');
+    el.querySelector('.peek-timer')?.remove();
+    const back = el.querySelector('.flashcard-back');
+    const card = currentStudyCard();
+    if (back && card) setBackFace(back.querySelector('.card-label'), back.querySelector('.card-text'), card, false);
+  }, FLIP_MS + 50);
+}
+
+function setStudyButtons(wrongDisabled, correctDisabled) {
+  const wrong = document.querySelector('#study-content .btn-wrong');
+  const know = document.querySelector('#study-content .btn-correct');
+  if (wrong) wrong.disabled = wrongDisabled;
+  if (know) know.disabled = correctDisabled;
+}
+
+/** "Don't know": show the answer for a reading pause, then the card leaves left. A second press skips the wait. */
+function dontKnow() {
+  if (isHinting) return;
+  if (isPeeked) {
+    if (Date.now() - peekStart < FLIP_MS + 150) return;   // ignore double clicks during the flip
+    markWrong();
+    return;
+  }
+  const card = currentStudyCard();
+  if (!card) return;
+
+  peekReadMs = readingTime(card.answer);
   isFlipped = true;
   isPeeked = true;
   peekStart = Date.now();
   peekTimer = setTimeout(markWrong, FLIP_MS + peekReadMs);
 
-  // change the live element (not a re-render) so the CSS flip transition can play
-  const card = document.querySelector('#study-content .flashcard');
-  if (!card) { renderStudyMode(); return; }
-  card.classList.add('flipped', 'peeked');
-  card.querySelector('.flashcard-back').appendChild(createPeekTimer());
-  const know = document.querySelector('#study-content .btn-correct');
-  if (know) know.disabled = true;
+  const el = document.querySelector('#study-content .flashcard');
+  if (!el) { renderStudyMode(); return; }
+  const back = el.querySelector('.flashcard-back');
+  setBackFace(back.querySelector('.card-label'), back.querySelector('.card-text'), card, false);
+  back.querySelector('.peek-timer')?.remove();
+  back.appendChild(createPeekTimer());
+  el.classList.add('flipped', 'peeked', 'no-hint');
+  el.classList.remove('hinting');
+  el.querySelector('.flip-hint')?.remove();
+  setStudyButtons(false, true);
 }
 
 function cancelPeek() {
   clearTimeout(peekTimer);
   peekTimer = null;
   isPeeked = false;
+  isHinting = false;
+  hintUsed = false;
 }
 
-/** Countdown strip on the answer side; starts once the flip has finished. */
+/** Countdown strip on the back face; starts once the flip has finished. */
 function createPeekTimer() {
   const bar = document.createElement('div');
   bar.className = 'peek-timer';
@@ -1268,7 +1414,7 @@ function createPeekTimer() {
 }
 
 function markCorrect() {
-  if (isPeeked) return;   // peeked cards count as "don't know"
+  if (isPeeked || isHinting) return;   // answer / hint on screen: can't claim "know"
   const idx = cardSequence[cardSequenceIndex];
   const deck = decks.find(d => d.id === currentStudyDeckId);
   deck.cards[idx].correct++;
@@ -1349,9 +1495,9 @@ function exitStudy() {
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (!currentStudyDeckId) return;
-  if (e.key === 'ArrowLeft') markWrong();
+  if (e.key === 'ArrowLeft') dontKnow();
   if (e.key === 'ArrowRight') markCorrect();
-  if (e.key === 'ArrowUp') { e.preventDefault(); toggleFlip(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); useHint(); }
   if (e.key === 'ArrowDown') { e.preventDefault(); exitStudy(); }
 });
 
