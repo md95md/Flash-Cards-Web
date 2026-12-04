@@ -1,0 +1,226 @@
+/* ─── Stats ──────────────────────────────────────────────────────────────────── */
+
+.stat-deck-percent {
+  font-size: 20px;
+  margin-bottom: 1rem;
+  font-weight: 800;
+  color: var(--c-accent);   /* violet while the deck is in progress */
+}
+
+.stat-deck-percent.zero { color: var(--text-muted); }
+
+.stat-deck-count.earned {
+  color: var(--c-accent);   /* same violet as the percent above it */
+  font-weight: 700;
+}
+
+/* a fully learned deck is green all the way through: no violet left */
+.deck-card.mastered .deck-name,
+.deck-card.mastered .stat-deck-percent,
+.deck-card.mastered .stat-deck-count {
+  color: var(--reward-text);
+}
+
+.deck-card.mastered.selected {
+  background: var(--reward-tint);
+  border-bottom-color: var(--reward-edge);
+}
+
+.stat-history-panel {
+  margin-top: 2rem;
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow: hidden;
+}
+
+.stat-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--surface-border);
+  flex-shrink: 0;
+}
+
+.stat-history-header h3 {
+  margin: 0;
+}
+
+.stat-history-col-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.stat-history-col-header th {
+  background: var(--surface-bg);
+  padding: 0.4rem 0.75rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-accent);
+  text-align: center;
+}
+
+.stat-history-col-header th:first-child {
+  text-align: left;
+}
+
+.stat-history-col-header th[data-tooltip] {
+  position: relative;
+  cursor: default;
+  outline: none;
+}
+
+.stat-history-col-header th[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--surface-border);
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 10;
+}
+
+.stat-history-col-header th[data-tooltip]:focus::after {
+  opacity: 1;
+}
+
+.stat-history-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-muted) transparent;
+  scrollbar-gutter: stable;
+  padding: 0;
+  margin: 0;
+}
+
+.stat-table-wrap {
+  position: relative;
+}
+
+.stat-table-wrap + .stat-table-wrap {
+  border-top: 1px solid var(--c-muted);
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+}
+
+.stat-table-wrap:last-of-type {
+  margin-bottom: 0;
+}
+
+.stat-session-delete-btn {
+  width: 5px;
+}
+
+.stat-table-edit-btn {
+  background: none;
+  border: none;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+}
+
+.stat-table-edit-btn.active {
+  color: var(--c-accent);
+}
+
+.stat-history-date-cell {
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.date-short { display: none; }
+.date-full  { display: inline; }
+
+.stat-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+
+.stat-history-table th:nth-child(1),
+.stat-history-table td:nth-child(1) { width: 30%; text-align: left; }
+
+.stat-history-table th:nth-child(2),
+.stat-history-table td:nth-child(2),
+.stat-history-table th:nth-child(3),
+.stat-history-table td:nth-child(3),
+.stat-history-table th:nth-child(4),
+.stat-history-table td:nth-child(4),
+.stat-history-table th:nth-child(5),
+.stat-history-table td:nth-child(5) { width: 15%; text-align: center; }
+
+.stat-history-table th:nth-child(6),
+.stat-history-table td:nth-child(6) { width: 10%; text-align: center; }
+
+.stat-history-table th {
+  padding: 0.4rem 0.75rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 12px;
+  border-bottom: 1px solid var(--surface-border);
+  border-right: 1px solid var(--surface-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-history-table th:last-child {
+  border-right: none;
+}
+
+.stat-history-table td {
+  padding: 0.45rem 0.75rem;
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--surface-border);
+  border-right: 1px solid var(--surface-border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-history-table td:last-child {
+  border-right: none;
+}
+
+.stat-history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.stat-session-del-btn {
+  border-width: 2px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 18px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 3px;
+}
+
+.stat-history-empty {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 0;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  line-height: 1.5;
+}

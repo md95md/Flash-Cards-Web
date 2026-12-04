@@ -9,8 +9,8 @@ body.dark {
   --surface-bg:     var(--c-bg);
   --surface-border: #2A2F3C;
   --surface-hover:  var(--c-muted);
-  --reward-text:    #FBBF24;   /* brighter amber for text on dark */
-  --reward-tint:    #3A2D12;   /* soft gold fill for a selected, completed deck */
+  --reward-text:    #34D399;   /* brighter green for text on dark */
+  --reward-tint:    #123329;   /* soft green fill for a selected, completed deck */
   --edge:           #312E81;   /* dark indigo bottom edge of cards and buttons */
 
   /* ── Text ── */

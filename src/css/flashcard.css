@@ -1,0 +1,253 @@
+/* ─── Flashcard ──────────────────────────────────────────────────────────────── */
+
+.card-container {
+  position: relative;
+  perspective: 1000px;
+  margin: 2rem 0;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flip-hint {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  user-select: none;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.flashcard {
+  width: 100%;
+  max-width: 420px;
+  min-height: 360px;
+  position: relative;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+}
+
+.flashcard.flipped {
+  transform: rotateY(180deg);
+}
+
+/* next card appears from behind the one that is leaving */
+.flashcard.card-enter {
+  animation: card-enter 0.4s ease-out backwards;
+}
+
+/* copy of the previous card: drifts sideways and fades out on top */
+.card-ghost {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.card-ghost.leave-left  { animation: card-leave-left 0.4s ease-in forwards; }
+.card-ghost.leave-right { animation: card-leave-right 0.4s ease-in forwards; }
+
+/* the leaving card stays fully opaque for most of the move and only vanishes at the very end,
+   so its text never overlaps the next card's text */
+@keyframes card-leave-left {
+  0%, 80% { opacity: 1; }
+  100%    { transform: translateX(-70px) rotate(-5deg); opacity: 0; }
+}
+
+@keyframes card-leave-right {
+  0%, 80% { opacity: 1; }
+  100%    { transform: translateX(70px) rotate(5deg); opacity: 0; }
+}
+
+/* the next card is opaque but hidden behind the leaving one; it just settles into place */
+@keyframes card-enter {
+  from { transform: scale(0.92) translateY(14px); }
+  to   { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flashcard.card-enter,
+  .card-ghost,
+  .progress-fill.growing::after,
+  .progress-fill.celebrate,
+  .progress-percent.bump,
+  .progress-percent.celebrate,
+  .study-header.celebrate { animation: none; }
+  .progress-fill { transition: none; }
+}
+
+.flashcard-content,
+.flashcard-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--surface-bg);
+  border: 2px solid var(--surface-border);
+  border-bottom: 5px solid var(--edge);
+  border-radius: var(--radius-card);
+  padding: 1.5rem 2rem 2.75rem;   /* extra room at the bottom for the "hint" label / countdown strip */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* clean reading surface on both sides; the back is told apart by its brand border */
+.flashcard-back {
+  transform: rotateY(180deg);
+  border-color: var(--brand);
+  border-bottom-color: var(--brand-edge);
+  overflow: hidden;
+}
+
+/* no hint to show (none written, already used, or the answer is open): the card is not clickable */
+.flashcard.no-hint,
+.flashcard.peeked {
+  cursor: default;
+}
+
+/* hint side: cyan instead of the brand colour, so it is never mistaken for the answer */
+.flashcard.hinting .flashcard-back {
+  border-color: var(--info);
+  border-bottom-color: #0891B2;
+}
+
+.flashcard.hinting .flashcard-back .card-label {
+  color: var(--info);
+}
+
+.flashcard.hinting .peek-timer span {
+  background: var(--info);
+}
+
+/* correct answer side: green, so it reads as confirmation */
+.flashcard.confirming .flashcard-back {
+  border-color: var(--success);
+  border-bottom-color: var(--success-edge);
+}
+
+.flashcard.confirming .flashcard-back .card-label {
+  color: var(--success);
+}
+
+.flashcard.peeked .flip-hint {
+  display: none;   /* nothing to flip back to */
+}
+
+.peek-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  background: var(--surface-border);
+}
+
+.peek-timer span {
+  display: block;
+  height: 100%;
+  background: var(--danger);
+  transform-origin: left center;
+  animation: peek-countdown linear both;   /* duration / delay are set inline */
+}
+
+@keyframes peek-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+.card-label {
+  font-size: 12px;
+  color: var(--c-accent);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 800;
+}
+
+.card-text {
+  margin-top: 1rem;
+  font-family: 'Manrope', sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--text-primary);
+  line-height: 1.6;
+  text-align: center;
+  overflow-wrap: anywhere;   /* a long word with no spaces must wrap instead of leaving the card */
+  min-height: 0;
+  overflow-y: auto;          /* last resort: text that still does not fit scrolls inside the card */
+  scrollbar-width: thin;
+}
+
+
+/* optional line under the question text */
+.card-subtitle {
+  flex-shrink: 0;
+  margin-top: 0.5rem;
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.card-hint {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--text-secondary);
+  align-self: center;
+}
+
+.card-duplicate {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+/* ─── Flashcard Navigation ───────────────────────────────────────────────────── */
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 1rem;
+}
+
+.nav-count {
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-width: 48px;
+  text-align: center;
+}
+
+/* ─── Study controls ─────────────────────────────────────────────────────────── */
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+
+.exit-wrap {
+  text-align: center;
+  margin-top: 1rem;
+}

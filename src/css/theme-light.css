@@ -8,10 +8,10 @@
   --brand:         #6366F1;
   --brand-hover:   #7C7FF5;
   --brand-edge:    #4338CA;   /* 3D bottom edge of brand buttons */
-  --reward:        #F59E0B;   /* streak / XP / rewards */
-  --reward-edge:   #D97706;   /* 3D bottom edge of reward elements */
-  --reward-text:   #D97706;   /* amber that stays readable as text on white */
-  --reward-tint:   #FEF3C7;   /* soft gold fill for a selected, completed deck */
+  --reward:        #10B981;   /* completion: fully learned decks, finished-deck dialog */
+  --reward-edge:   #059669;   /* 3D bottom edge of reward elements */
+  --reward-text:   #059669;   /* green that stays readable as text on white */
+  --reward-tint:   #D1FAE5;   /* soft green fill for a selected, completed deck */
   --info:          #06B6D4;   /* bonuses, hints */
   --success:       #10B981;   /* correct / easy */
   --success-edge:  #059669;
@@ -24,7 +24,7 @@
   --surface-bg:     var(--c-bg);
   --surface-border: #E5E7EB;
   --surface-hover:  var(--c-muted);
-  --edge:           #D1D5DB;  /* bottom edge of neutral buttons / cards */
+  --edge:           #DDE0E6;  /* light bottom edge of neutral buttons / cards / panels */
 
   /* ── Text ── */
   --text-primary:   #1E2022;
@@ -38,8 +38,8 @@
   --btn-edge:         var(--edge);
   --btn-hover-bg:     var(--c-muted);
   --btn-hover-color:  var(--text-primary);
-  --btn-hover-border: #C7D2FE;      /* indigo-tinted rim on hover */
-  --btn-hover-edge:   #A5B4FC;      /* and a lighter, tinted bottom edge */
+  --btn-hover-border: #A5B4FC;      /* indigo rim on hover */
+  --btn-hover-edge:   #818CF8;      /* and a clearly stronger indigo bottom edge */
 
   --btn-danger-bg:           var(--c-bg);
   --btn-danger-color:        var(--danger-edge);

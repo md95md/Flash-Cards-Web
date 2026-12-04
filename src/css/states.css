@@ -1,0 +1,76 @@
+/* ─── Empty state ────────────────────────────────────────────────────────────── */
+
+.empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+/* ─── State & Visibility ─────────────────────────────────────────────────────── */
+
+#app           { display: none; }
+#signin-screen { display: none; }
+#deck-controls { display: none; }
+#json-import-input { display: none; }
+
+#create-deck-form {
+  display: none;
+  background: var(--surface-bg);
+  scroll-margin-top: 5rem;   /* keeps the form clear of the sticky header when scrolled to */
+}
+
+#add-card-form {
+  display: none;
+  background: var(--c-muted);
+  border-radius: var(--radius-lg);
+}
+
+#manage-cards-panel {
+  margin-top: 2rem;
+  background: var(--surface-bg);
+}
+
+#deck-action-btns {
+  margin-top: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+#delete-deck-btn {
+  margin-top: 1rem;
+}
+
+#card-toolbar {
+  margin-bottom: 1rem;
+}
+
+#cards-search-wrapper {
+  position: relative;
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.cards-search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  pointer-events: none;
+  display: flex;
+}
+
+#cards-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 2.25rem;
+}
+
+#import-preview-dialog .button-row,
+#export-preview-dialog .button-row {
+  justify-content: center;
+  margin-top: 1.25rem;
+  flex-shrink: 0;
+}

@@ -1,0 +1,157 @@
+/* ─── Dialog ─────────────────────────────────────────────────────────────────── */
+
+.dialog-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+.dialog-box {
+  background: var(--surface-bg);
+  border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
+  border-radius: var(--radius-card);
+  padding: 2rem;
+  max-width: 320px;
+  width: 100%;
+  text-align: center;
+}
+
+.dialog-box--wide {
+  max-width: 520px;
+  width: 90vw;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+}
+
+.dialog-text {
+  margin: 0 0 1.5rem;
+}
+
+/* deck completed: green frame, medal, session summary */
+.congrats-box {
+  border-color: var(--reward);
+  border-bottom-color: var(--reward-edge);
+  animation: congrats-in 0.4s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.congrats-box h2 {
+  margin: 0 0 0.5rem;
+  color: var(--reward-text);
+}
+
+.congrats-box .dialog-text {
+  margin-bottom: 1rem;
+}
+
+.congrats-stats {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.congrats-stats span {
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--radius-pill);
+  background: var(--reward-tint);
+  color: var(--reward-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@keyframes congrats-in {
+  from { transform: translateY(14px) scale(0.94); opacity: 0; }
+  to   { transform: none;                         opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .congrats-box { animation: none; }
+}
+
+.dialog-box .button-row {
+  justify-content: center;
+}
+
+.json-hint-error {
+  background: #fde8ec;
+  color: #c0183f;
+  border: 1.5px solid #c0183f;
+  border-radius: var(--radius-sm, 6px);
+  padding: 0.6rem 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  line-height: 1.4;
+}
+
+body.dark .json-hint-error {
+  background: #3a0d17;
+  color: #f48a9e;
+  border-color: #f48a9e;
+}
+
+.json-hint-heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.json-hint-code {
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: var(--radius-sm, 6px);
+  padding: 0.75rem 1rem;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  margin: 0 0 1.25rem;
+  white-space: pre;
+  line-height: 1.5;
+}
+
+.json-hint-ai-block {
+  border-top: 1px solid var(--border-color, #eee);
+  padding-top: 1rem;
+}
+
+.json-hint-prompt {
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: var(--radius-sm, 6px);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+  max-height: 130px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.import-preview-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.import-preview-list .card-list-item {
+  cursor: default;
+}
+
+.export-delete-btn {
+  border-width: 2px;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  font-size: 12px;
+  line-height: 1;
+  margin-left: 0.75rem;
+}

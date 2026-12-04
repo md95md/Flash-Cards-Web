@@ -1,0 +1,84 @@
+/* ─── Hover (pointer devices only) ──────────────────────────────────────────── */
+
+@media (hover: hover) and (pointer: fine) {
+
+  .tab-btn:hover {
+    background: transparent;
+    border-bottom-color: var(--c-muted);
+  }
+
+  .tab-btn.active:hover {
+    border-bottom-color: var(--brand);
+  }
+
+  .deck-card:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--btn-hover-border);        /* same rim and edge as the buttons */
+    border-bottom-color: var(--btn-hover-edge);   /* keeps the 3D edge on hover */
+    transition: background 0.2s;
+  }
+
+  .card-list-item:hover {
+    background: var(--surface-hover);
+  }
+
+  /* a fully learned deck (exactly 100%) lights up green on hover instead of indigo */
+  .deck-card.mastered:hover {
+    background-color: var(--reward-tint);   /* green tint, not the violet hover fill */
+    border-color: var(--reward);
+    border-bottom-color: var(--reward-edge);
+  }
+
+  .btn-primary:hover {
+    background-color: var(--brand-hover);
+  }
+
+  .btn-correct:hover {
+    background-color: #34D399;
+  }
+
+  .btn-wrong:hover {
+    background-color: #FB7185;
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--c-muted);
+  }
+
+  button:hover {
+    background-color: var(--c-muted);
+  }
+
+  /* neutral buttons: the bottom edge (the "shadow") changes colour with the face instead of staying put */
+  button:not(.btn-primary, .btn-danger, .btn-correct, .btn-wrong, .btn-link, .tab-btn, .panel-close-btn,
+             .stat-table-edit-btn, .stat-session-del-btn, .export-delete-btn, .lang-switcher):hover {
+    border-color: var(--btn-hover-border);
+    border-bottom-color: var(--btn-hover-edge);
+  }
+
+  .btn-danger:hover {
+    background: var(--btn-danger-hover-bg);
+    color: var(--btn-danger-hover-color);
+    border-color: var(--btn-danger-hover-border);
+    border-bottom-color: var(--danger-edge);   /* keep the dark 3D edge, only the face changes */
+  }
+
+  .panel-close-btn:hover {
+    color: var(--text-primary);
+    background: none;
+  }
+
+  .stat-table-edit-btn:hover {
+    color: var(--c-accent);
+  }
+
+  .lang-switcher:hover {
+    border-color: var(--c-accent);
+    color: var(--c-accent);
+    background: transparent;
+  }
+
+  .stat-history-col-header th[data-tooltip]:hover::after {
+    opacity: 1;
+  }
+}

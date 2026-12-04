@@ -1,0 +1,139 @@
+/* ─── Panels ─────────────────────────────────────────────────────────────────── */
+
+.panel {
+  background: var(--surface-bg);
+  padding: 1.5rem;
+  border-radius: var(--radius-card);
+  margin-bottom: 1.5rem;
+  border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
+}
+
+.panel-center {
+  background: var(--surface-bg);
+  padding: 2rem;
+  border-radius: var(--radius-card);
+  border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
+  text-align: center;
+}
+
+/* deck finished: a plain panel with a green check (the congratulation dialog has the frame) */
+.panel-center .mastery-badge {
+  background: var(--success);
+  border-bottom-color: var(--success-edge);
+}
+
+.mastery-badge {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1rem;
+  border-radius: 50%;
+  background: var(--reward);
+  border-bottom: 4px solid var(--reward-edge);
+  color: #fff;
+  font-size: 30px;
+  font-weight: 800;
+  animation: badge-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes badge-pop {
+  from { transform: scale(0.4); opacity: 0; }
+  to   { transform: none;       opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mastery-badge { animation: none; }
+}
+
+.panel-center h2 { margin-bottom: 1rem; }
+.panel-center p  { margin-bottom: 1.5rem; color: var(--text-secondary); }
+
+.panel-close-btn {
+  background: none;
+  border: none;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 2px 6px;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.panel-inner {
+  background: var(--surface-hover);
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 1rem;
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────────────────── */
+
+.btn-primary {
+  background: var(--brand);
+  color: #fff;
+  border-color: var(--brand);
+  border-bottom-color: var(--brand-edge);
+}
+
+.btn-danger {
+  background: var(--btn-danger-bg);
+  color: var(--btn-danger-color);
+  border-color: var(--btn-danger-border);
+  border-bottom-color: var(--btn-danger-edge);
+}
+
+/* study: "know" = correct (emerald), "don't know" = repeat (coral) */
+.btn-correct,
+.btn-wrong {
+  color: #fff;
+}
+
+.btn-correct {
+  background: var(--success);
+  border-color: var(--success);
+  border-bottom-color: var(--success-edge);
+}
+
+.btn-wrong {
+  background: var(--danger);
+  border-color: var(--danger);
+  border-bottom-color: var(--danger-edge);
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  opacity: 0.75;
+  transition: opacity 0.15s;
+}
+
+/* ─── Forms ──────────────────────────────────────────────────────────────────── */
+
+.form-group {
+  margin-bottom: 1rem;
+}
+
+.form-group label {
+  display: block;
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+.input-hint {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}

@@ -1,0 +1,20 @@
+/* ─── User text ─────────────────────────────────────────────────────────────── */
+
+/* long unbroken text (user input) wraps inside lists and cards instead of stretching the layout */
+.card-list-item,
+.deck-name,
+.deck-description,
+.study-title,
+.deck-item-title {
+  overflow-wrap: anywhere;
+}
+
+/* subtitle / hint shown after "question — answer" in card lists and import / export previews */
+.card-row-subtitle,
+.card-row-hint {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+.card-row-subtitle { font-style: italic; }
+.card-row-hint     { color: var(--info); }

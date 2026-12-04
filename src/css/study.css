@@ -1,0 +1,98 @@
+/* ─── Study mode ─────────────────────────────────────────────────────────────── */
+
+.study-header {
+  background: var(--surface-bg);
+  border: 2px solid var(--surface-border);
+  border-bottom: 4px solid var(--edge);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem 1.5rem;
+  width: 420px;
+  margin: 0 auto 1.5rem;
+}
+
+.study-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.study-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.progress-percent {
+  display: inline-block;
+  transform-origin: right center;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--c-accent);
+}
+
+.progress-bar {
+  height: 10px;
+  background: var(--surface-border);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin: 0.5rem 0;
+}
+
+.progress-fill {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  background: var(--brand);
+  border-radius: var(--radius-pill);
+  transition: width 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* highlight wave running across the bar while it grows */
+.progress-fill.growing::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.6) 50%, transparent 100%);
+  transform: translateX(-100%);
+  animation: progress-wave 0.9s ease-in-out;
+}
+
+.progress-percent.bump {
+  animation: percent-bump 0.9s ease-out;
+}
+
+/* correct answer: the bar flashes a brighter, lighter colour and returns to brand */
+.progress-fill.celebrate {
+  animation: fill-celebrate 1.6s ease-out;
+}
+
+.progress-percent.celebrate {
+  animation: percent-bump 0.9s ease-out, percent-celebrate 1.6s ease-out;
+}
+
+.study-header.celebrate {
+  animation: header-glow 1.6s ease-out;
+}
+
+@keyframes fill-celebrate {
+  0%       { background-color: var(--brand); }
+  12%, 55% { background-color: var(--celebrate); }
+  100%     { background-color: var(--brand); }
+}
+
+@keyframes percent-celebrate {
+  12%, 55% { color: var(--success-edge); }
+}
+
+@keyframes header-glow {
+  12%, 45% { border-color: var(--celebrate); box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25); }
+}
+
+@keyframes progress-wave {
+  to { transform: translateX(100%); }
+}
+
+@keyframes percent-bump {
+  30% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
