@@ -1855,6 +1855,7 @@ auth-showcase {
 
   /* a fully learned deck (exactly 100%) lights up gold on hover instead of indigo */
   .deck-card.mastered:hover {
+    background-color: var(--reward-tint);   /* gold tint, not the violet hover fill */
     border-color: var(--reward);
     border-bottom-color: var(--reward-edge);
   }
