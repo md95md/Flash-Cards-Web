@@ -1,26 +1,35 @@
 body.dark {
-  --c-bg:     #141414;
-  --c-muted:  #374b6c;
-  --c-accent: #ffffff;
-  --color: rgb(36, 36, 36);
+  --c-bg:     #1A1D27;
+  --c-muted:  #2A3052;
+  --c-accent: #A5B4FC;   /* lighter indigo for text/accents on dark */
 
   /* ── Surfaces ── */
+  --app-bg:         #0F1117;
   --surface-bg:     var(--c-bg);
-  --surface-border: var(--c-accent);
+  --surface-border: #2A2F3C;
   --surface-hover:  var(--c-muted);
+  --edge:           #0B0D12;
 
   /* ── Text ── */
-  --text-primary:   var(--c-accent);
-  --text-secondary: var(--c-muted);
+  --text-primary:   #F3F4F6;
+  --text-secondary: #9CA3AF;
+  --text-muted:     #6B7280;
 
   /* ── Buttons ── */
   --btn-bg:           var(--c-bg);
-  --btn-color:        var(--c-accent);
-  --btn-border:       var(--c-accent);
+  --btn-color:        var(--text-primary);
+  --btn-border:       var(--surface-border);
+  --btn-edge:         var(--edge);
   --btn-hover-bg:     var(--c-muted);
-  --btn-hover-color:  var(--c-accent);
-  --btn-hover-border: var(--c-accent);
+  --btn-hover-color:  var(--text-primary);
+  --btn-hover-border: var(--surface-border);
 
   /* -- Danger --- */
-  --btn-danger-bg: var(--c-bg);
+  --btn-danger-bg:     var(--c-bg);
+  --btn-danger-color:  #FB7185;
+  --btn-danger-border: #5B2433;
+  --btn-danger-edge:   #3D1621;
+
+  --error-color: #FB7185;
+  --promo-bg: linear-gradient(135deg, #4338CA 0%, #6D28D9 100%);
 }

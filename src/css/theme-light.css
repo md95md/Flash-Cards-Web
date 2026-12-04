@@ -1,40 +1,57 @@
 :root {
-  --c-bg:     #ffffff;
-  --c-muted:  #caf3b9;
-  --c-accent: #3a3a3a;
-  --c-danger: #c0183f;
+  /* ── Palette ── */
+  --c-bg:     #FFFFFF;   /* surface */
+  --c-muted:  #E0E7FF;   /* soft brand tint: hovers, selected states, "interface color" swatches */
+  --c-accent: #6366F1;   /* brand indigo: accents, active elements */
+  --c-danger: #F43F5E;
+
+  --brand:         #6366F1;
+  --brand-hover:   #7C7FF5;
+  --brand-edge:    #4338CA;   /* 3D bottom edge of brand buttons */
+  --reward:        #F59E0B;   /* streak / XP / rewards */
+  --info:          #06B6D4;   /* bonuses, hints */
+  --success:       #10B981;   /* correct / easy */
+  --success-edge:  #059669;
+  --danger:        #F43F5E;   /* mistake / repeat */
+  --danger-edge:   #E11D48;
 
   /* ── Surfaces ── */
+  --app-bg:         #FAFAFC;
   --surface-bg:     var(--c-bg);
-  --surface-border: var(--c-accent);
+  --surface-border: #E5E7EB;
   --surface-hover:  var(--c-muted);
+  --edge:           #D1D5DB;  /* bottom edge of neutral buttons / cards */
 
   /* ── Text ── */
-  --text-primary:   var(--c-accent);
-  --text-secondary: var(--c-muted);
+  --text-primary:   #1E2022;
+  --text-secondary: #6B7280;
+  --text-muted:     #9CA3AF;
 
   /* ── Buttons ── */
   --btn-bg:           var(--c-bg);
-  --btn-color:        var(--c-accent);
-  --btn-border:       var(--c-accent);
+  --btn-color:        var(--text-primary);
+  --btn-border:       var(--surface-border);
+  --btn-edge:         var(--edge);
   --btn-hover-bg:     var(--c-muted);
-  --btn-hover-color:  var(--c-accent);
-  --btn-hover-border: var(--c-accent);
+  --btn-hover-color:  var(--text-primary);
+  --btn-hover-border: var(--surface-border);
 
   --btn-danger-bg:           var(--c-bg);
-  --btn-danger-color:        var(--c-danger);
-  --btn-danger-border:       var(--c-danger);
-  --btn-danger-hover-bg:     var(--c-danger);
-  --btn-danger-hover-color:  var(--c-bg);
-  --btn-danger-hover-border: var(--c-danger);
+  --btn-danger-color:        var(--danger-edge);
+  --btn-danger-border:       #FECDD3;
+  --btn-danger-edge:         #FDA4AF;
+  --btn-danger-hover-bg:     var(--danger);
+  --btn-danger-hover-color:  #FFFFFF;
+  --btn-danger-hover-border: var(--danger);
 
   /* ── Misc ── */
-  --error-color: var(--c-danger);
+  --error-color: var(--danger-edge);
+  --promo-bg: linear-gradient(135deg, #6366F1 0%, #7C3AED 100%);
 
   /* ── Radius ── */
-  --radius-sm:   6px;
-  --radius-md:   10px;
-  --radius-lg:   16px;
-  --radius-pill: 20px;
-
+  --radius-sm:   14px;   /* buttons, inputs */
+  --radius-md:   16px;
+  --radius-lg:   20px;
+  --radius-card: 24px;   /* cards, panels, dialogs */
+  --radius-pill: 999px;  /* progress bars, counters, capsules */
 }

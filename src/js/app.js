@@ -5,32 +5,50 @@ let currentUser = null;
 
 // ─── Web Components ───────────────────────────────────────────────────────────
 
-class AppFooter extends HTMLElement {
+// Brand panel shown next to the auth forms: short pitch + static preview of the study UI
+class AuthShowcase extends HTMLElement {
   connectedCallback() {
     this.innerHTML = `
-      <div class="footer">
-        <div class="footer-contacts">
-          <p><a href="https://www.linkedin.com/in/alina-galeeva/" target="_blank" rel="noopener noreferrer">Linkedin</a></p>
-          <p><a href="https://github.com/md95md" target="_blank" rel="noopener noreferrer">GitHub</a></p>
-          <p><a href="#" onclick="goToLanding()">Register</a></p>
-          <p><a href="#" onclick="goToSignIn()">Sign In</a></p>
+      <aside class="showcase">
+        <div class="showcase-copy">
+          <h2 data-i18n="landing_title">Learn anything with flashcards</h2>
+          <p data-i18n="landing_desc">Create decks, flip cards and see what you actually remember.</p>
         </div>
-        <p data-i18n="copyright">© 2026 Flash Card Game</p>
-      </div>
+
+        <div class="mock">
+          <div class="mock-top">
+            <span class="mock-deck">French Basics</span>
+            <span class="mock-count">3 / 6</span>
+          </div>
+          <div class="mock-progress"><span></span></div>
+          <div class="mock-card" role="button" tabindex="0">
+            <small data-i18n="question">Question</small>
+            <strong>Bonjour</strong>
+            <small data-i18n="answer">Answer</small>
+            <span class="mock-answer">
+              <span class="mock-hint" data-i18n="tap_to_reveal">Tap to reveal</span>
+              <span class="mock-hello">Hello</span>
+            </span>
+          </div>
+          <div class="mock-actions" aria-hidden="true">
+            <span data-i18n="dont_know">← don't know</span>
+            <span class="mock-know" data-i18n="know">know →</span>
+          </div>
+        </div>
+      </aside>
     `;
+
+    // demo card: click / Enter / Space reveals the answer
+    const card = this.querySelector('.mock-card');
+    const toggle = () => card.classList.toggle('revealed');
+    card.addEventListener('click', toggle);
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+    });
   }
 }
 
-class LottieHero extends HTMLElement {
-  connectedCallback() {
-    this.innerHTML = `
-      <dotlottie-wc src="animations/study.lottie" autoplay loop></dotlottie-wc>
-    `;
-  }
-}
-
-customElements.define('app-footer', AppFooter);
-customElements.define('lottie-hero', LottieHero);
+customElements.define('auth-showcase', AuthShowcase);
 
 
 /* Bootstrap: restore saved accent color */
@@ -1121,11 +1139,12 @@ function renderStudyMode() {
   controls.className = 'controls';
 
   const wrongBtn = document.createElement('button');
+wrongBtn.className = 'btn-wrong';
 wrongBtn.textContent = t('dont_know');
   wrongBtn.onclick = markWrong;
 
   const correctBtn = document.createElement('button');
-  correctBtn.className = 'btn-primary';
+  correctBtn.className = 'btn-correct';
 correctBtn.textContent = t('know');
   correctBtn.onclick = markCorrect;
 
@@ -1549,7 +1568,7 @@ function renderAccount() {
   colorLabel.textContent = t('accent_color');
   const colorSwatches = document.createElement('div');
   colorSwatches.className = 'color-swatches';
-  const COLORS = ['#F3B9C7', '#b9c8f3', '#caf3b9'];
+  const COLORS = ['#E0E7FF', '#FEF3C7', '#CFFAFE'];
   const activeMuted = getComputedStyle(document.documentElement).getPropertyValue('--c-muted').trim();
   COLORS.forEach(hex => {
     const btn = document.createElement('button');

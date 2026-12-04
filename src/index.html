@@ -7,10 +7,7 @@
   <link rel="stylesheet" href="css/theme-light.css">
   <link rel="stylesheet" href="css/theme-dark.css">
   <link rel="stylesheet" href="css/styles.css">
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&subset=cyrillic&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/@lottiefiles/dotlottie-wc@0.9.10/dist/dotlottie-wc.js" 
-  type="module">
-  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -32,86 +29,66 @@
   </div>
 </div>
 
-<!-- ────── Authentication screen ──────────────────────── -->
-<!------------------------------------------------------->
-<div id="auth-screen"> 
+<!-- ────── Authentication screens ─────────────────────── -->
+<!-- Register -->
+<main id="auth-screen" class="auth-screen">
+  <section class="auth-form-side">
+    <form class="auth-form" onsubmit="handleRegister(); return false;" novalidate>
+      <h1 data-i18n="create_account">Create account</h1>
 
-  <div class="container">
-    <div class="hero">
-      <h1 data-i18n="hero_sub">Flash Card Game is a system that actually works</h1>
-    </div>
+      <button type="button" class="btn-google" onclick="handleGoogleLogin()" data-i18n="continue_google">Continue with Google</button>
+      <div class="or-divider" data-i18n="or">or</div>
 
-    <div class="auth-hero">
-      <h2 data-i18n="hero_title">POV: you're finally studying (for real)</h2>
-      <div class="auth-features">
-        <div class="auth-feature" data-i18n="feature_create">Create decks</div>
-        <div class="auth-feature" data-i18n="feature_study">Study & repeat</div>
-        <div class="auth-feature" data-i18n="feature_track">Track progress</div>
-      </div>
-    </div>
-
-    <!-- Lottie Animation -->
-    <lottie-hero></lottie-hero>
-
-
-
-    <!-- Auth form -->
-    <div class="auth-box">
-      <h1 data-i18n="auth_title">Let's try it out!</h1>
-        <div class="form-group">
-          <label data-i18n="email">email:</label>
-          <input type="email" id="authEmail" placeholder="your@email.com">
-        </div>
-
-        <div class="form-group">
-          <label data-i18n="password">password:</label>
-          <input type="password" id="authPassword" placeholder="passexam">
-        </div>
-            <p id="auth-error"></p>
-          <div class="button-row">
-            <button class="btn-primary" onclick="handleRegister()" data-i18n="register">Fine</button>
-            <div class="or-divider" data-i18n="or">or</div>
-            <button type="button" class="btn-google" onclick="handleGoogleLogin()" data-i18n="continue_google">
-              Continue with Google
-            </button>
-          </div>
-      </div> 
-    </div>
-
-    <!-- Footer -->
- <app-footer></app-footer>
-
-</div>
-
-
-<!-- ────── Sign-in screen ────────────────────────────── -->
-<div id="signin-screen">
-
-  <div class="container">
-
-    <div class="auth-box">
-            <h1 data-i18n="welcome_back">Welcome back!</h1>
       <div class="form-group">
-        <label data-i18n="email">Enter a valid email</label>
-        <input type="email" id="signinEmail" placeholder="your@email.com">
+        <label for="authEmail" data-i18n="email">Email</label>
+        <input type="email" id="authEmail" name="email" placeholder="you@email.com" autocomplete="email">
       </div>
       <div class="form-group">
-        <label data-i18n="password">Enter 6-digit password</label>
-        <input type="password" id="signinPassword" placeholder="••••••">
+        <label for="authPassword" data-i18n="password">Password</label>
+        <input type="password" id="authPassword" name="password" placeholder="••••••" autocomplete="new-password">
       </div>
-      <p id="signin-error"></p>
-      <div class="button-row">
-        <button class="btn-primary" onclick="handleSignIn()" data-i18n="sign_in">Sign In</button>
-        <div class="or-divider" data-i18n="or">or</div>
-        <button type="button" class="btn-google" onclick="handleGoogleLogin()" data-i18n="continue_google">Continue with Google</button>
+
+      <p id="auth-error" role="alert"></p>
+      <button type="submit" class="btn-primary" data-i18n="create_account">Create account</button>
+
+      <p class="auth-switch">
+        <span data-i18n="have_account">Already have an account?</span>
+        <a href="#" onclick="goToSignIn(); return false;" data-i18n="sign_in">Sign In</a>
+      </p>
+    </form>
+  </section>
+  <auth-showcase></auth-showcase>
+</main>
+
+<!-- Sign in -->
+<main id="signin-screen" class="auth-screen">
+  <section class="auth-form-side">
+    <form class="auth-form" onsubmit="handleSignIn(); return false;" novalidate>
+      <h1 data-i18n="welcome_back">Welcome back!</h1>
+
+      <button type="button" class="btn-google" onclick="handleGoogleLogin()" data-i18n="continue_google">Continue with Google</button>
+      <div class="or-divider" data-i18n="or">or</div>
+
+      <div class="form-group">
+        <label for="signinEmail" data-i18n="email">Email</label>
+        <input type="email" id="signinEmail" name="email" placeholder="you@email.com" autocomplete="username">
       </div>
-    </div>
-  </div>
+      <div class="form-group">
+        <label for="signinPassword" data-i18n="password">Password</label>
+        <input type="password" id="signinPassword" name="password" placeholder="••••••" autocomplete="current-password">
+      </div>
 
-  <!-- Footer -->
-  <app-footer></app-footer>
+      <p id="signin-error" role="alert"></p>
+      <button type="submit" class="btn-primary" data-i18n="sign_in">Sign In</button>
 
-</div>
+      <p class="auth-switch">
+        <span data-i18n="no_account">New here?</span>
+        <a href="#" onclick="goToLanding(); return false;" data-i18n="create_account">Create account</a>
+      </p>
+    </form>
+  </section>
+  <auth-showcase></auth-showcase>
+</main>
 
 <!-- ────── App ───────────────────────────────────────── -->
 <!------------------------------------------------------->
